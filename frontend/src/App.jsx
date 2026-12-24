@@ -1,9 +1,10 @@
 import { Menu, ShoppingBag, Sparkles } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Route, Routes, useNavigate } from 'react-router-dom'
 import CartPanel from './cart/CartPanel'
 import GenieChat from './chat/GenieChat'
 import OrderPreviewModal from './components/OrderPreviewModal'
+import OrderStatusToast from './components/OrderStatusToast'
 import Sidebar from './components/Sidebar'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import AuthPage from './pages/AuthPage'
@@ -19,11 +20,14 @@ import {
   fetchCart,
   fetchConversationDetail,
   fetchConversations,
+  fetchOrders,
   placeOrderApi,
   previewOrderApi,
   removeCartItemApi,
+  subscribeOrderStream,
   updateCartItemApi,
 } from './services/api'
+import { getOrderStatusMessage, showBrowserOrderNotification } from './services/orderNotifications'
 
 function MainShell() {
   const { user, setUser, loading, logout } = useAuth()
@@ -40,6 +44,10 @@ function MainShell() {
   const [conversations, setConversations] = useState([])
   const [activeConversationId, setActiveConversationId] = useState(null)
   const [messages, setMessages] = useState([])
+  const [orderNotices, setOrderNotices] = useState([])
+  const notifiedStatusesRef = useRef(new Set())
+  const orderStreamsRef = useRef(new Map())
+  const lastOrderStatusesRef = useRef(new Map())
 
   const [preview, setPreview] = useState(null)
   const [previewError, setPreviewError] = useState('')
@@ -47,6 +55,92 @@ function MainShell() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mobileCartOpen, setMobileCartOpen] = useState(false)
+
+  const notifyOrderStatus = useCallback((order) => {
+    if (!order?.id || !order?.status) return
+    const notificationId = `${order.id}:${order.status}`
+    if (notifiedStatusesRef.current.has(notificationId)) return
+    notifiedStatusesRef.current.add(notificationId)
+    const noticeOrder = {
+      id: order.id,
+      order_number: order.order_number,
+      status: order.status,
+    }
+    setOrderNotices((previous) => [...previous.slice(-2), noticeOrder])
+    showBrowserOrderNotification(noticeOrder)
+  }, [])
+
+  const watchOrderStatus = useCallback((order) => {
+    if (
+      !order?.id ||
+      !order?.status ||
+      ['DELIVERED', 'CANCELLED'].includes(order.status) ||
+      orderStreamsRef.current.has(order.id)
+    ) {
+      return
+    }
+
+    if (!lastOrderStatusesRef.current.has(order.id)) {
+      lastOrderStatusesRef.current.set(order.id, order.status)
+    }
+
+    let closeStream
+    closeStream = subscribeOrderStream(order.id, (updatedOrder) => {
+      const previousStatus = lastOrderStatusesRef.current.get(updatedOrder.id)
+      if (previousStatus && previousStatus !== updatedOrder.status) {
+        notifyOrderStatus(updatedOrder)
+      }
+      lastOrderStatusesRef.current.set(updatedOrder.id, updatedOrder.status)
+      if (['DELIVERED', 'CANCELLED'].includes(updatedOrder.status)) {
+        closeStream()
+        orderStreamsRef.current.delete(updatedOrder.id)
+      }
+    })
+    orderStreamsRef.current.set(order.id, closeStream)
+  }, [notifyOrderStatus])
+
+  const handleOrderStatusUpdate = useCallback((order) => {
+    notifyOrderStatus(order)
+    if (['DELIVERED', 'CANCELLED'].includes(order?.status)) {
+      orderStreamsRef.current.get(order.id)?.()
+      orderStreamsRef.current.delete(order.id)
+      lastOrderStatusesRef.current.set(order.id, order.status)
+      return
+    }
+    watchOrderStatus(order)
+  }, [notifyOrderStatus, watchOrderStatus])
+
+  const dismissOrderNotice = useCallback((notificationId) => {
+    setOrderNotices((previous) => previous.filter((order) => `${order.id}:${order.status}` !== notificationId))
+  }, [])
+
+  const openOrders = useCallback(() => navigate('/orders'), [navigate])
+
+  useEffect(() => {
+    if (!user) return undefined
+    let active = true
+
+    fetchOrders()
+      .then((orders) => {
+        if (!active) return
+        for (const order of orders || []) {
+          lastOrderStatusesRef.current.set(order.id, order.status)
+          watchOrderStatus(order)
+        }
+      })
+      .catch((error) => {
+        console.error('Could not start live order notifications:', error)
+      })
+
+    return () => {
+      active = false
+      orderStreamsRef.current.forEach((closeStream) => closeStream())
+      orderStreamsRef.current.clear()
+      lastOrderStatusesRef.current.clear()
+      notifiedStatusesRef.current.clear()
+      setOrderNotices([])
+    }
+  }, [user?.id, watchOrderStatus])
 
   const refreshCart = async (nextCart) => {
     if (nextCart) {
@@ -157,7 +251,8 @@ function MainShell() {
     setPlacingOrder(true)
     setPreviewError('')
     try {
-      await placeOrderApi(payload)
+      const order = await placeOrderApi(payload)
+      handleOrderStatusUpdate(order)
       setPreview(null)
       await refreshCart()
       navigate('/orders')
@@ -243,6 +338,7 @@ function MainShell() {
                   }}
                   onCartUpdated={refreshCart}
                   onQuickAddDish={(dishId) => handleAddToCart(dishId, 1)}
+                  onOrderStatusUpdate={handleOrderStatusUpdate}
                   onOpenPreview={(data) => {
                     setPreviewError('')
                     setPreview(data)
@@ -254,7 +350,7 @@ function MainShell() {
               path="/restaurants"
               element={<RestaurantsPage user={user} onAddToCart={handleAddToCart} />}
             />
-            <Route path="/orders" element={<OrdersPage />} />
+            <Route path="/orders" element={<OrdersPage onOrderStatusUpdate={handleOrderStatusUpdate} />} />
             <Route
               path="/profile"
               element={<ProfilePage user={user} onUserUpdated={(u) => setUser(u)} />}
@@ -281,6 +377,21 @@ function MainShell() {
         submitting={placingOrder}
         error={previewError}
       />
+
+      <div className="pointer-events-none fixed right-4 top-4 z-[80] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2">
+        {orderNotices.map((order) => {
+          const notificationId = `${order.id}:${order.status}`
+          return (
+            <OrderStatusToast
+              key={notificationId}
+              order={order}
+              message={getOrderStatusMessage(order.status)}
+              onDismiss={dismissOrderNotice}
+              onOpenOrders={openOrders}
+            />
+          )
+        })}
+      </div>
     </div>
   )
 }

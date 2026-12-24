@@ -185,6 +185,8 @@ class CartItemOut(BaseModel):
     quantity: int
     unit_price: float
     line_total: float
+    diet_compatible: bool = True
+    allergen_safe: bool = True
 
 
 class CartOut(BaseModel):

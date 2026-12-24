@@ -26,6 +26,7 @@ export default function GenieChat({
   onConversationCreated,
   onCartUpdated,
   onQuickAddDish,
+  onOrderStatusUpdate,
   onOpenPreview,
 }) {
   const [input, setInput] = useState('')
@@ -44,10 +45,16 @@ export default function GenieChat({
     for (const msg of messages) {
       for (const event of msg.tool_events || []) {
         const order = event.tool === 'place_order' ? (event.result || event.data)?.order : null
-        if (!order?.id || knownOrders.has(order.id) || ['DELIVERED', 'CANCELLED'].includes(order.status)) continue
+        const currentStatus = msg.live_order_update?.status || order?.status
+        if (!order?.id || knownOrders.has(order.id) || ['DELIVERED', 'CANCELLED'].includes(currentStatus)) continue
         knownOrders.add(order.id)
         if (orderStreamsRef.current.has(order.id)) continue
+        let lastStatus = currentStatus
         const close = subscribeOrderStatus(order.id, (update) => {
+          if (lastStatus !== update.status) {
+            onOrderStatusUpdate?.(update)
+            lastStatus = update.status
+          }
           setMessages((prev) => prev.map((item) => item.id === msg.id
             ? { ...item, live_order_update: update }
             : item))
@@ -59,7 +66,7 @@ export default function GenieChat({
         orderStreamsRef.current.set(order.id, close)
       }
     }
-  }, [messages, setMessages])
+  }, [messages, setMessages, onOrderStatusUpdate])
 
   useEffect(() => () => {
     orderStreamsRef.current.forEach((close) => close())
@@ -192,6 +199,9 @@ export default function GenieChat({
               prev.map((m) => (m.id === assistantId ? { ...m, activeTool: data } : m))
             )
           } else if (eventName === 'tool_result') {
+            if (['place_order', 'cancel_order'].includes(data.tool) && data.ok && data.data?.order) {
+              onOrderStatusUpdate?.(data.data.order)
+            }
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === assistantId

@@ -16,6 +16,8 @@ External MCP-compatible AI assistants (Claude, ChatGPT, Gemini, MCP Inspector) a
 - **Genie AI Agent**: Gemini function calling with multi-turn DB-backed conversations, clarifying questions, mandatory preview + explicit confirmation, prompt-injection defense, and SSE streaming.
 - **Order Lifecycle & Live Simulator**: `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` with strict cancellation rules (`PLACED`/`ACCEPTED` only) and real-time SSE tracking.
 - **Modern React Web App**: 3-column responsive layout (sidebar, Genie chat with visible tool-call traces + dish/preview cards, live cart panel), Restaurants browser, Order History with timeline stepper, and Profile & Safety Settings.
+- **Diet & Allergen Fit Meter**: the cart shows the quantity of items matching the user's server-checked diet and allergen profile; it is explicitly not a nutrition score.
+- **Order Notifications**: in-app alerts cover placement, every simulator status transition, and cancellation; users can opt in to matching browser notifications from Order History.
 
 ---
 
@@ -57,10 +59,10 @@ External MCP-compatible AI assistants (Claude, ChatGPT, Gemini, MCP Inspector) a
 │   ├── src/
 │   │   ├── cart/            # Live cart panel
 │   │   ├── chat/            # GenieChat, ChatMessage, ToolTrace
-│   │   ├── components/      # Sidebar, DietBadge, OrderPreviewModal
+│   │   ├── components/      # Sidebar, DietBadge, OrderPreviewModal, order status toast
 │   │   ├── hooks/           # useAuth
 │   │   ├── pages/           # AuthPage, RestaurantsPage, OrdersPage, ProfilePage
-│   │   └── services/api.js  # Axios client + SSE helpers
+│   │   └── services/        # API/SSE helpers + browser order notifications
 │   ├── package.json
 │   ├── vercel.json
 │   └── vite.config.js

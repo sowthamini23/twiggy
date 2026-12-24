@@ -1,7 +1,11 @@
-import { CheckCircle2, Clock, Package, RefreshCw, XCircle } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Bell, CheckCircle2, Clock, Package, RefreshCw, XCircle } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { StatusBadge } from '../components/DietBadge'
 import { cancelOrderApi, extractErrorMessage, fetchOrders, subscribeOrderStream } from '../services/api'
+import {
+  getBrowserNotificationPermission,
+  requestBrowserNotificationPermission,
+} from '../services/orderNotifications'
 
 const LIFECYCLE = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED']
 
@@ -46,16 +50,26 @@ function OrderTimeline({ status }) {
   )
 }
 
-export default function OrdersPage() {
+export default function OrdersPage({ onOrderStatusUpdate }) {
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [notificationPermission, setNotificationPermission] = useState(getBrowserNotificationPermission)
+  const lastStatusesRef = useRef(new Map())
 
   const loadOrders = async () => {
     setLoading(true)
     try {
       const data = await fetchOrders()
-      setOrders(data || [])
+      const nextOrders = data || []
+      nextOrders.forEach((order) => {
+        const previousStatus = lastStatusesRef.current.get(order.id)
+        if (previousStatus && previousStatus !== order.status) {
+          onOrderStatusUpdate?.(order)
+        }
+        lastStatusesRef.current.set(order.id, order.status)
+      })
+      setOrders(nextOrders)
     } finally {
       setLoading(false)
     }
@@ -72,36 +86,73 @@ export default function OrdersPage() {
     )
     const unsubscribers = activeOrders.map((o) =>
       subscribeOrderStream(o.id, (updatedOrder) => {
+        const previousStatus = lastStatusesRef.current.get(updatedOrder.id)
+        if (previousStatus && previousStatus !== updatedOrder.status) {
+          onOrderStatusUpdate?.(updatedOrder)
+        }
+        lastStatusesRef.current.set(updatedOrder.id, updatedOrder.status)
         setOrders((prev) => prev.map((existing) => (existing.id === updatedOrder.id ? updatedOrder : existing)))
       })
     )
     return () => unsubscribers.forEach((fn) => fn())
-  }, [orders.map((o) => `${o.id}:${o.status}`).join(',')])
+  }, [orders.map((o) => `${o.id}:${o.status}`).join(','), onOrderStatusUpdate])
 
   const handleCancel = async (orderId) => {
     setError('')
     try {
       const updated = await cancelOrderApi(orderId, 'Cancelled by user from Order History')
+      if (lastStatusesRef.current.get(updated.id) !== updated.status) {
+        onOrderStatusUpdate?.(updated)
+      }
+      lastStatusesRef.current.set(updated.id, updated.status)
       setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)))
     } catch (err) {
       setError(extractErrorMessage(err, 'Could not cancel order.'))
     }
   }
 
+  const enableBrowserNotifications = async () => {
+    setError('')
+    try {
+      setNotificationPermission(await requestBrowserNotificationPermission())
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Could not enable browser notifications.'))
+    }
+  }
+
   return (
     <div className="h-full overflow-y-auto px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-3xl space-y-5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-extrabold text-gray-900">Order History</h1>
-            <p className="text-sm text-gray-500">Live status updates streamed automatically via SSE.</p>
+            <p className="text-sm text-gray-500">Live order updates appear here and in your notifications.</p>
           </div>
-          <button
-            onClick={loadOrders}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {notificationPermission === 'granted' ? (
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">
+                <Bell className="h-3.5 w-3.5" /> Browser alerts on
+              </span>
+            ) : notificationPermission === 'unsupported' ? (
+              <span className="text-xs text-gray-500">Browser alerts unavailable</span>
+            ) : notificationPermission === 'denied' ? (
+              <span className="text-xs text-gray-500">Allow alerts in your browser site settings</span>
+            ) : (
+              <button
+                type="button"
+                onClick={enableBrowserNotifications}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-white px-3 py-2 text-xs font-semibold text-twiggy-700 hover:bg-violet-50"
+              >
+                <Bell className="h-3.5 w-3.5" /> Enable browser alerts
+              </button>
+            )}
+            <button
+              onClick={loadOrders}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Refresh
+            </button>
+          </div>
         </div>
 
         {error && (

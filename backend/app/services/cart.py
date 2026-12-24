@@ -74,6 +74,8 @@ def serialize_cart(db: Session, user: User, cart: Optional[Cart] = None) -> dict
 
     user_lat, user_lng, _city, formatted_address = get_user_location(db, user)
     budget = user.profile.default_budget if user.profile else None
+    user_diet = user.profile.diet if user.profile else "nonveg"
+    user_allergens = user.profile.allergens if user.profile else []
 
     if not items:
         return {
@@ -112,6 +114,15 @@ def serialize_cart(db: Session, user: User, cart: Optional[Cart] = None) -> dict
         line_total = round(d.price * ci.quantity, 2)
         subtotal += line_total
         total_qty += ci.quantity
+        diet_compatible, _diet_reason = check_diet_compatibility(
+            d.veg_type,
+            d.jain_friendly,
+            user_diet,
+        )
+        allergen_safe, _allergen_conflicts, _allergen_reason = check_allergen_safety(
+            d.allergens,
+            user_allergens,
+        )
         serialized_items.append(
             {
                 "dish_id": d.id,
@@ -125,6 +136,8 @@ def serialize_cart(db: Session, user: User, cart: Optional[Cart] = None) -> dict
                 "quantity": ci.quantity,
                 "unit_price": d.price,
                 "line_total": line_total,
+                "diet_compatible": diet_compatible,
+                "allergen_safe": allergen_safe,
             }
         )
 

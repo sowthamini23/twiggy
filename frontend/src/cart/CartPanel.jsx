@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   Clock,
+  Leaf,
   Minus,
   Plus,
   ShieldAlert,
@@ -21,6 +22,17 @@ export default function CartPanel({
   onCloseMobile,
 }) {
   const hasItems = cart && cart.items && cart.items.length > 0
+  const itemQuantity = cart?.items?.reduce((total, item) => total + item.quantity, 0) || 0
+  const compatibleQuantity = cart?.items?.reduce(
+    (total, item) => total + (item.diet_compatible === true && item.allergen_safe === true ? item.quantity : 0),
+    0,
+  ) || 0
+  const fitPercentage = itemQuantity ? Math.round((compatibleQuantity / itemQuantity) * 100) : 0
+  const fitBarColor = fitPercentage >= 80
+    ? 'bg-emerald-500'
+    : fitPercentage >= 50
+      ? 'bg-amber-500'
+      : 'bg-rose-500'
 
   const content = (
     <div className="flex h-full flex-col bg-white border-l border-gray-200">
@@ -89,6 +101,29 @@ export default function CartPanel({
             )}
           </div>
 
+          <section className="border-b border-emerald-100 bg-emerald-50/70 px-4 py-3" aria-label="Diet and allergen fit">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 text-xs font-bold text-gray-800">
+                <Leaf className="h-3.5 w-3.5 text-emerald-600" />
+                Diet &amp; allergen fit
+              </h3>
+              <span className="text-xs font-bold text-emerald-700">{fitPercentage}%</span>
+            </div>
+            <div
+              className="mt-2 h-2 overflow-hidden rounded-full bg-gray-200"
+              role="progressbar"
+              aria-label="Items matching your diet and allergen profile"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={fitPercentage}
+            >
+              <div className={`h-full rounded-full transition-all ${fitBarColor}`} style={{ width: `${fitPercentage}%` }} />
+            </div>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-gray-600">
+              {compatibleQuantity} of {itemQuantity} items match your profile. This is not a nutrition score.
+            </p>
+          </section>
+
           {/* Items list */}
           <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
             {cart.items.map((item) => (
@@ -103,6 +138,16 @@ export default function CartPanel({
                     </div>
                     <p className="text-xs font-semibold text-gray-900 leading-snug">{item.dish_name}</p>
                     <p className="text-[11px] text-gray-500">₹{item.unit_price.toFixed(2)} each</p>
+                    {(item.diet_compatible !== true || item.allergen_safe !== true) && (
+                      <p className="mt-1 flex items-start gap-1 text-[10px] leading-relaxed text-rose-700">
+                        <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+                        {item.diet_compatible !== true && item.allergen_safe !== true
+                          ? 'Does not match your diet and allergen profile'
+                          : item.diet_compatible !== true
+                            ? 'Does not match your dietary preference'
+                            : 'May conflict with your allergen profile'}
+                      </p>
+                    )}
                   </div>
                   <button
                     onClick={() => onRemoveItem(item.dish_id)}
