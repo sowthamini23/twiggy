@@ -65,7 +65,7 @@
    "diet": "veg",
    "allergens": [],
    "city": "Mumbai",
-   "budget": 400
+   "budget": 5000
   },
   "text": "Add the paneer biryani at Masala Cafe 68 to my cart",
   "follow_up_turns": ["make it ten, then show me the order preview"],

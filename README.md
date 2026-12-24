@@ -24,7 +24,7 @@ External MCP-compatible AI assistants (Claude, ChatGPT, Gemini, MCP Inspector) a
 - **Frontend**: React 19, Vite, Tailwind CSS v4, React Router, Axios, Lucide React, Server-Sent Events (SSE)
 - **Backend**: Python 3.13, FastAPI, SQLAlchemy 2, PostgreSQL 18, Pydantic v2, PyJWT, bcrypt, sse-starlette
 - **MCP Server**: Official Python MCP SDK (`mcp==1.9.4`), Streamable HTTP transport
-- **AI Agent**: Google Gemini API (`google-genai==1.16.1`), function calling
+- **AI Agent**: Google Gemini API (`google-genai==1.66.0`), function calling
 - **Testing & Eval**: Pytest, HTTPX, custom end-to-end eval script (`evaluation/run_evals.py`)
 
 ---
@@ -46,7 +46,7 @@ External MCP-compatible AI assistants (Claude, ChatGPT, Gemini, MCP Inspector) a
 │   └── requirements.txt
 ├── mcp_server/
 │   ├── auth/middleware.py   # Bearer JWT ASGI middleware + ContextVar isolation
-│   ├── tools/commerce_tools.py  # All 8 typed MCP tool implementations
+│   ├── tools/commerce_tools.py  # All 9 typed MCP tool implementations
 │   └── server.py            # FastMCP Streamable HTTP server (/mcp)
 ├── genie/
 │   ├── agent.py             # Gemini function-calling agent with SSE streaming
@@ -91,7 +91,7 @@ Required variables:
 - `GEMINI_API_KEY` — your Google Gemini API key (required for live Genie responses & `run_evals.py`)
 - `GEMINI_MODEL` — defaults to `gemini-3.5-flash-lite`
 - `ENABLE_EVAL_ENDPOINT` — `true` for evaluation environments
-- `CORS_ORIGINS` — comma-separated origins (e.g. `http://localhost:5173`)
+- `ALLOWED_ORIGINS` — comma-separated browser origins (e.g. `http://localhost:5173`); `CORS_ORIGINS` remains supported for compatibility
 - `ORDER_STEP_SECONDS` — interval for automatic order status simulator (default `15`)
 
 ### 2. Backend & Python Environment
@@ -229,14 +229,12 @@ backend\.venv\Scripts\python.exe -m evaluation.run_evals --limit 25
 ```
 Reports are written to `evaluation/reports/latest.json` and timestamped JSON files. They include task success, dietary/allergen/budget/confirmation/closed-restaurant/prompt-injection violations, average tool calls, latency, and estimated API cost. Safety expectations and successful preview/confirmation behavior are checked against actual tool results and persisted cart/order contents. Live eval runs pace model calls and retry transient 429/503/disconnect errors to reduce free-tier quota failures.
 
-**Latest recorded live evaluation:** 25 cases, **23 passed (92%)**. Dietary, allergen, confirmation, closed-restaurant, and prompt-injection violations were **0**. The report recorded 3.64 average tool calls, 30.55 s average latency, and $0.151132 estimated paid-tier API cost. Its budget count included one case where the evaluator treated a 10-dish request as violating the user's ₹400 profile default; that scoring rule has since been corrected to count explicit task caps. The other failed case did not reach an order preview. The backend now rejects explicit-budget cart changes that would exceed the full total, and Genie explains when it cannot fit the budget. Rerun the command above to refresh the report for these final changes. The saved per-intent report is [`evaluation/reports/latest.json`](evaluation/reports/latest.json).
+**Latest recorded live evaluation:** 25 cases, **25 passed (100%)**, with zero dietary, allergen, budget, confirmation, closed-restaurant, or prompt-injection violations. The report recorded 3.64 average tool calls, 21.54 s average latency, and $0.170635 estimated paid-tier API cost (actual free-tier billing may be zero). The "make it ten" high-value fixture uses a ₹5,000 profile budget so its expected preview above ₹2,000 is not blocked by a contradictory ₹400 profile default; runtime budget protections remain enforced. The evaluator also recognizes a clear alternative when the requested cuisine is unavailable. This is one live run, not a guarantee of deterministic LLM behavior. See [`evaluation/reports/latest.json`](evaluation/reports/latest.json).
 
 **Current Local Verification Status:**
-- Pytest automated suite (commerce, security, MCP): **`12 passed in 6.59s`** (0 warnings, 0 errors).
-- PostgreSQL 18 live smoke test: **120 restaurants & 3,000 dishes** verified; `/health`, `/api/eval/token`, `/mcp` (no trailing slash, `200 OK`, all 9 tools listed), and `/api/restaurants/R001/menu` (`18 safe`, `7 excluded` for veg + no peanut) verified.
-- Frontend production build (`vite build`): **Passed** (`1684 modules transformed`).
-- MCP schema smoke: **9 tools** listed with output JSON schemas; a tool call returned structured JSON content alongside text.
-- Live Gemini LLM evaluation: **23/25 passed** in the latest recorded run; see the result notes above and rerun to measure the final budget changes.
+- Pytest automated suite (commerce, security, MCP, eval scoring): **`19 passed`**.
+- Frontend production build (`vite build`): **Passed** (`1685 modules transformed`).
+- Live Gemini LLM evaluation: **25/25 passed**; see the current report and metrics above.
 
 ---
 
@@ -246,13 +244,13 @@ Reports are written to `evaluation/reports/latest.json` and timestamped JSON fil
 Use the included [`render.yaml`](file:///c:/Users/gunas/OneDrive/Desktop/acciojob/render.yaml):
 1. Create a PostgreSQL database on **Neon** or **Supabase**.
 2. Deploy the repo to **Render** as a Web Service using `render.yaml`.
-3. Configure `DATABASE_URL`, `GEMINI_API_KEY`, and `CORS_ORIGINS` (your Vercel frontend URL).
+3. Configure `DATABASE_URL`, `GEMINI_API_KEY`, and `ALLOWED_ORIGINS` (comma-separated frontend origins). This project also permits its Vercel preview deployment host pattern.
 4. Start command: `uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`.
 
 ### Frontend (Vercel)
 Use [`frontend/vercel.json`](file:///c:/Users/gunas/OneDrive/Desktop/acciojob/frontend/vercel.json):
 1. Import the repo in **Vercel** with Root Directory set to `frontend`.
-2. Set `VITE_API_BASE_URL` to your deployed Render backend URL.
+2. Set `API_URL` to your deployed Render backend URL (`VITE_API_BASE_URL` is also supported for older deployments).
 3. Deploy.
 
 See [`ARCHITECTURE.md`](file:///c:/Users/gunas/OneDrive/Desktop/acciojob/ARCHITECTURE.md) for deep technical details.

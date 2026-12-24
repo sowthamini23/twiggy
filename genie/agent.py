@@ -473,7 +473,25 @@ async def run_genie_turn_stream(
                     "No cart changes were made. Would you like me to look for lower-priced options?"
                 )
             else:
-                final_text = "I completed the requested tool checks, but could not generate a final summary. Please try again."
+                summary_response = _generate_content(
+                    client,
+                    model=settings.gemini_model,
+                    contents=contents,
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_prompt,
+                        temperature=0.2,
+                    ),
+                )
+                usage = getattr(summary_response, "usage_metadata", None)
+                if usage:
+                    total_prompt_tokens += int(getattr(usage, "prompt_token_count", 0) or 0)
+                    total_output_tokens += int(getattr(usage, "candidates_token_count", 0) or 0)
+                final_text = _extract_text(summary_response).strip()
+                if not final_text:
+                    final_text = (
+                        "I completed the requested tool checks, but could not generate a final summary. "
+                        "Please try again."
+                    )
 
         # Stream text cleanly in word-safe chunks so the UI renders smoothly
         chunk_size = 24

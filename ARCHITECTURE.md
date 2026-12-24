@@ -12,7 +12,7 @@ flowchart LR
   ExtAI["External MCP Clients<br/>(Claude / ChatGPT / Gemini / MCP Inspector)"] --> MCP["Remote MCP Server<br/>(/mcp Streamable HTTP + Bearer JWT)"]
   FE --> API["FastAPI Commerce & Chat API"]
   API --> Genie["Genie AI Agent<br/>(Gemini Function Calling)"]
-  Genie --> ToolExec["MCP Tool Executor<br/>(Same 8 Official Tools)"]
+  Genie --> ToolExec["MCP Tool Executor<br/>(Same 9 Official Tools)"]
   ToolExec --> MCPTools["mcp_server/tools/commerce_tools.py"]
   MCP --> AuthMW["MCPBearerAuthMiddleware<br/>(ContextVar user isolation)"]
   AuthMW --> MCPTools
@@ -96,7 +96,7 @@ Implemented in [`mcp_server/`](file:///c:/Users/gunas/OneDrive/Desktop/acciojob/
 ### User Isolation
 `MCPBearerAuthMiddleware` verifies the Bearer JWT on every HTTP request and binds `user_id` into a Python `contextvars.ContextVar`. Every tool invocation reads `get_authenticated_user_id()` and opens a scoped SQLAlchemy session, making cross-user access impossible even under concurrent async requests.
 
-### The 8 Official MCP Tools
+### The 9 Official MCP Tools
 1. `search_restaurants`
 2. `get_menu`
 3. `add_to_cart`
