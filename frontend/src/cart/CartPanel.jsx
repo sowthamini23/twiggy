@@ -35,12 +35,12 @@ export default function CartPanel({
   const nutritionScore = nutritionEstimate?.overall_score
   const hasNutritionScore = typeof nutritionScore === 'number'
   const scoreColors = !hasNutritionScore
-    ? { badge: 'bg-gray-200 text-gray-900', bar: 'bg-gray-500', label: 'Estimate pending' }
+    ? { badge: 'bg-gray-200 text-gray-900', bar: 'bg-gray-500', label: 'Estimate pending', shortLabel: 'Pending' }
     : nutritionScore >= 70
-      ? { badge: 'bg-emerald-200 text-emerald-950', bar: 'bg-emerald-800', label: 'Higher estimated balance' }
+      ? { badge: 'bg-emerald-200 text-emerald-950', bar: 'bg-emerald-800', label: 'Higher estimated balance', shortLabel: 'Higher balance' }
       : nutritionScore >= 40
-        ? { badge: 'bg-amber-200 text-amber-950', bar: 'bg-amber-800', label: 'Moderate estimated balance' }
-        : { badge: 'bg-rose-200 text-rose-950', bar: 'bg-rose-800', label: 'Lower estimated balance' }
+        ? { badge: 'bg-amber-200 text-amber-950', bar: 'bg-amber-800', label: 'Moderate estimated balance', shortLabel: 'Moderate' }
+        : { badge: 'bg-rose-200 text-rose-950', bar: 'bg-rose-800', label: 'Lower estimated balance', shortLabel: 'Lower balance' }
 
   const content = (
     <div className="flex h-full flex-col bg-white border-l border-gray-200">
@@ -108,68 +108,6 @@ export default function CartPanel({
               </div>
             )}
           </div>
-
-          <section className="border-b border-emerald-200 bg-emerald-50 px-4 py-3" aria-label="Gemini nutrition estimate">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-1.5 text-xs font-bold text-gray-800">
-                <Leaf className="h-3.5 w-3.5 text-emerald-600" />
-                Nutrition estimate
-              </h3>
-              <span className={`rounded-md px-2 py-1 text-xs font-extrabold ${scoreColors.badge}`}>
-                {hasNutritionScore ? `${nutritionScore}/100` : '—/100'}
-              </span>
-            </div>
-            {hasNutritionScore && (
-              <>
-                <div
-                  className="mt-2 h-2 overflow-hidden rounded-full bg-gray-300"
-                  role="progressbar"
-                  aria-label="Estimated nutrition balance"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={nutritionScore}
-                  aria-valuetext={`${nutritionScore} out of 100, ${scoreColors.label}`}
-                >
-                  <div
-                    className={`h-full rounded-full transition-all ${scoreColors.bar}`}
-                    style={{ width: `${nutritionScore}%` }}
-                  />
-                </div>
-                <p className="mt-1 text-[11px] font-semibold text-gray-900">{scoreColors.label}</p>
-              </>
-            )}
-            {nutritionLoading ? (
-              <p className="mt-1.5 text-[11px] font-medium text-gray-900">Genie is estimating this cart…</p>
-            ) : nutritionError ? (
-              <div className="mt-1.5 flex items-start justify-between gap-2">
-                <p role="alert" className="text-[11px] font-medium leading-relaxed text-rose-800">{nutritionError}</p>
-                <button
-                  type="button"
-                  onClick={onRetryNutrition}
-                  className="shrink-0 rounded-md border border-rose-800 bg-white px-2 py-1 text-[10px] font-bold text-rose-800 hover:bg-rose-100"
-                >
-                  Retry
-                </button>
-              </div>
-            ) : nutritionEstimate ? (
-              <>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-gray-900">
-                  {nutritionEstimate.covered_quantity} of {nutritionEstimate.total_quantity} cart units estimated.
-                  {nutritionEstimate.summary ? ` ${nutritionEstimate.summary}` : ''}
-                </p>
-                {!hasNutritionScore && (
-                  <p className="mt-1 text-[11px] font-semibold text-amber-800">
-                    Genie could not estimate enough nutrition data for a score.
-                  </p>
-                )}
-              </>
-            ) : (
-              <p className="mt-1.5 text-[11px] font-medium text-gray-900">Waiting for nutrition estimate…</p>
-            )}
-            <p className="mt-2 text-[11px] font-medium leading-relaxed text-gray-900">
-              AI estimate per 100 g from dish name, cuisine, and type—not a verified food label. Recipes vary; not medical advice.
-            </p>
-          </section>
 
           {/* Items list */}
           <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
@@ -251,6 +189,81 @@ export default function CartPanel({
               )
             })}
           </div>
+
+          <section className="border-y border-emerald-200 bg-emerald-50 px-4 py-2.5" aria-label="Gemini nutrition estimate">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 text-xs font-bold text-gray-800">
+                <Leaf className="h-3.5 w-3.5 text-emerald-600" />
+                Nutrition
+              </h3>
+              <span className={`rounded-md px-2 py-1 text-xs font-extrabold ${scoreColors.badge}`}>
+                {hasNutritionScore ? `${nutritionScore}/100` : '—/100'}
+              </span>
+            </div>
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-gray-900">
+                {hasNutritionScore
+                  ? scoreColors.shortLabel
+                  : nutritionLoading
+                    ? 'Estimating…'
+                    : nutritionError
+                      ? 'Estimate unavailable'
+                      : nutritionEstimate
+                        ? 'Score unavailable'
+                        : 'Waiting for estimate'}
+              </span>
+              {nutritionEstimate && (
+                <span className="text-[11px] text-gray-600">
+                  {nutritionEstimate.covered_quantity}/{nutritionEstimate.total_quantity} units analyzed
+                </span>
+              )}
+            </div>
+            {hasNutritionScore && (
+              <div
+                className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-gray-300"
+                role="progressbar"
+                aria-label="Estimated nutrition balance"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={nutritionScore}
+                aria-valuetext={`${nutritionScore} out of 100, ${scoreColors.label}`}
+              >
+                <div
+                  className={`h-full rounded-full transition-all ${scoreColors.bar}`}
+                  style={{ width: `${nutritionScore}%` }}
+                />
+              </div>
+            )}
+            {nutritionError && (
+              <div className="mt-1.5 flex items-start justify-between gap-2">
+                <p role="alert" className="text-[11px] font-medium leading-relaxed text-rose-800">{nutritionError}</p>
+                <button
+                  type="button"
+                  onClick={onRetryNutrition}
+                  className="shrink-0 rounded-md border border-rose-800 bg-white px-2 py-1 text-[10px] font-bold text-rose-800 hover:bg-rose-100"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+            <details className="group mt-1.5">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[10px] font-medium text-gray-600 [&::-webkit-details-marker]:hidden">
+                How estimates work
+                <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="mt-1 space-y-1 text-[10px] leading-relaxed text-gray-700">
+                {nutritionEstimate?.summary && <p>{nutritionEstimate.summary}</p>}
+                {nutritionEstimate && !hasNutritionScore && (
+                  <p className="font-semibold text-amber-800">
+                    Genie could not estimate enough nutrition data for a score.
+                  </p>
+                )}
+                <p>
+                  AI estimate per 100 g from dish name, cuisine, and type—not a verified food label. Recipes vary; not medical advice.
+                </p>
+              </div>
+            </details>
+          </section>
 
           {/* Warnings & totals */}
           <div className="border-t border-gray-200 bg-gray-50/70 px-4 py-3.5 space-y-3">
