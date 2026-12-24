@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     dataset_dir: str = str(ROOT_DIR / "dataset" / "twiggy_genie_v1")
 
     enable_order_simulator: bool = True
-    mcp_server_url: str = "http://localhost:8000/mcp"
+    mcp_server_url: str = "https://twiggy-bikn.onrender.com/mcp"
 
     @property
     def cors_origin_list(self) -> List[str]:
