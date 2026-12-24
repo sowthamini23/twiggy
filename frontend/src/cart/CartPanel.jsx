@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  ChevronDown,
   Clock,
   Leaf,
   Minus,
@@ -177,18 +178,26 @@ export default function CartPanel({
               return (
                 <div key={item.dish_id} className="rounded-xl border border-gray-100 bg-gray-50/60 p-3 space-y-2">
                   {estimate && (
-                    <div className="rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-[11px] leading-relaxed text-gray-900">
-                      <p className="font-bold text-gray-900">Gemini estimate per 100 g</p>
-                      <p>
-                        {formatEstimatedNutrient(estimate.calories_kcal_per_100g, 'kcal', 0)} · protein {formatEstimatedNutrient(estimate.protein_g_per_100g, 'g')} · fiber {formatEstimatedNutrient(estimate.fiber_g_per_100g, 'g')}
-                      </p>
-                      <p>
-                        sugar {formatEstimatedNutrient(estimate.sugar_g_per_100g, 'g')} · saturated fat {formatEstimatedNutrient(estimate.saturated_fat_g_per_100g, 'g')} · sodium {formatEstimatedNutrient(estimate.sodium_mg_per_100g, 'mg', 0)}
-                      </p>
-                      <p className="mt-1 font-medium text-gray-800">
-                        {estimate.confidence} confidence{estimate.rationale ? ` · ${estimate.rationale}` : ''}
-                      </p>
-                    </div>
+                    <details className="group rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-[11px] leading-relaxed text-gray-900">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold [&::-webkit-details-marker]:hidden">
+                        <span>
+                          Nutrition details <span className="font-normal text-gray-500">· per 100 g</span>
+                        </span>
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-500 transition-transform group-open:rotate-180" aria-hidden="true" />
+                      </summary>
+                      <div className="mt-2 border-t border-gray-100 pt-2">
+                        <p className="font-bold text-gray-900">Gemini estimate per 100 g</p>
+                        <p>
+                          {formatEstimatedNutrient(estimate.calories_kcal_per_100g, 'kcal', 0)} · protein {formatEstimatedNutrient(estimate.protein_g_per_100g, 'g')} · fiber {formatEstimatedNutrient(estimate.fiber_g_per_100g, 'g')}
+                        </p>
+                        <p>
+                          sugar {formatEstimatedNutrient(estimate.sugar_g_per_100g, 'g')} · saturated fat {formatEstimatedNutrient(estimate.saturated_fat_g_per_100g, 'g')} · sodium {formatEstimatedNutrient(estimate.sodium_mg_per_100g, 'mg', 0)}
+                        </p>
+                        <p className="mt-1 font-medium text-gray-800">
+                          {estimate.confidence} confidence{estimate.rationale ? ` · ${estimate.rationale}` : ''}
+                        </p>
+                      </div>
+                    </details>
                   )}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
