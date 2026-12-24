@@ -32,7 +32,12 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
 
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    allowed_origins: str = (
+        "http://localhost:5173,"
+        "http://127.0.0.1:5173,"
+        "https://twiggy-7i0yj9c9x-manasasowthamini54-5181s-projects.vercel.app"
+    )
+    cors_origins: str = ""
     order_step_seconds: int = 15
     confirmation_ttl_minutes: int = 10
     high_value_threshold_inr: float = 2000.0
@@ -44,7 +49,13 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> List[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        origins = []
+        for value in (self.allowed_origins, self.cors_origins):
+            for origin in value.split(","):
+                origin = origin.strip().rstrip("/")
+                if origin and origin not in origins:
+                    origins.append(origin)
+        return origins
 
     @property
     def normalized_database_url(self) -> str:
