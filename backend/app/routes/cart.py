@@ -8,7 +8,7 @@ from backend.app.auth.security import get_current_user
 from backend.app.config import get_settings
 from backend.app.database.session import get_db
 from backend.app.models import Cart, CartItem, Dish, Restaurant, User
-from backend.app.schemas import CartAddRequest, CartOut, CartUpdateRequest
+from backend.app.schemas import CartAddRequest, CartNutritionEstimateOut, CartOut, CartUpdateRequest
 from backend.app.services.cart import (
     CartRuleError,
     add_to_cart_service,
@@ -19,6 +19,11 @@ from backend.app.services.cart import (
     validate_dish_for_user,
 )
 from backend.app.services.orders import OrderRuleError
+from backend.app.services.nutrition import (
+    NutritionAnalysisInvalidResponse,
+    NutritionAnalysisUnavailable,
+    estimate_cart_nutrition,
+)
 
 router = APIRouter(prefix="/api/cart", tags=["cart"])
 
@@ -26,6 +31,19 @@ router = APIRouter(prefix="/api/cart", tags=["cart"])
 @router.get("", response_model=CartOut)
 def view_cart(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return serialize_cart(db, current_user)
+
+
+@router.post("/nutrition-estimate", response_model=CartNutritionEstimateOut)
+def analyze_cart_nutrition(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        return estimate_cart_nutrition(db, current_user)
+    except NutritionAnalysisUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    except NutritionAnalysisInvalidResponse as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
 
 @router.post("/items", response_model=CartOut)

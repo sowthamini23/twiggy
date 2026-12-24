@@ -211,6 +211,31 @@ class CartOut(BaseModel):
     requires_high_value_confirmation: bool = False
 
 
+class NutritionEstimateItemOut(BaseModel):
+    dish_id: str
+    dish_name: str
+    quantity: int
+    calories_kcal_per_100g: Optional[float] = None
+    protein_g_per_100g: Optional[float] = None
+    fiber_g_per_100g: Optional[float] = None
+    sugar_g_per_100g: Optional[float] = None
+    saturated_fat_g_per_100g: Optional[float] = None
+    sodium_mg_per_100g: Optional[float] = None
+    nutrition_score: Optional[int] = Field(default=None, ge=0, le=100)
+    confidence: Literal["low", "medium", "high"] = "low"
+    rationale: str = ""
+
+
+class CartNutritionEstimateOut(BaseModel):
+    source: str = "Gemini AI estimate"
+    basis: str = "per 100 g"
+    overall_score: Optional[int] = Field(default=None, ge=0, le=100)
+    covered_quantity: int = Field(default=0, ge=0)
+    total_quantity: int = Field(default=0, ge=0)
+    summary: str
+    items: List[NutritionEstimateItemOut] = Field(default_factory=list)
+
+
 # ---------- Orders ----------
 
 class OrderPreviewOut(BaseModel):

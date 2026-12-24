@@ -16,7 +16,7 @@ External MCP-compatible AI assistants (Claude, ChatGPT, Gemini, MCP Inspector) a
 - **Genie AI Agent**: Gemini function calling with multi-turn DB-backed conversations, clarifying questions, mandatory preview + explicit confirmation, prompt-injection defense, and SSE streaming.
 - **Order Lifecycle & Live Simulator**: `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` with strict cancellation rules (`PLACED`/`ACCEPTED` only) and real-time SSE tracking.
 - **Modern React Web App**: 3-column responsive layout (sidebar, Genie chat with visible tool-call traces + dish/preview cards, live cart panel), Restaurants browser, Order History with timeline stepper, and Profile & Safety Settings.
-- **Diet & Allergen Fit Meter**: the cart shows the quantity of items matching the user's server-checked diet and allergen profile; it is explicitly not a nutrition score.
+- **Gemini Nutrition Estimate**: the cart sends only dish names, cuisine, vegetarian type, and quantity to the existing Gemini backend. Gemini returns approximate per-100 g nutrient values and a quantity-weighted 0–100 estimate; these are AI estimates, not verified nutrition labels or medical advice.
 - **Order Notifications**: in-app alerts cover placement, every simulator status transition, and cancellation; users can opt in to matching browser notifications from Order History.
 
 ---
@@ -41,7 +41,7 @@ External MCP-compatible AI assistants (Claude, ChatGPT, Gemini, MCP Inspector) a
 │   │   ├── models/          # 14 normalized SQLAlchemy models
 │   │   ├── routes/          # auth, profile, restaurants, cart, orders, chat
 │   │   ├── schemas/         # Pydantic request/response schemas
-│   │   ├── services/        # guardrails, eta, pricing, restaurants, cart, orders, simulator
+│   │   ├── services/        # guardrails, eta, pricing, restaurants, cart, nutrition, orders, simulator
 │   │   ├── config.py
 │   │   └── main.py          # FastAPI app mounting REST APIs + /mcp
 │   ├── tests/               # conftest, test_commerce, test_security, test_mcp
@@ -246,7 +246,7 @@ Reports are written to `evaluation/reports/latest.json` and timestamped JSON fil
 Use the included [`render.yaml`](file:///c:/Users/gunas/OneDrive/Desktop/acciojob/render.yaml):
 1. Create a PostgreSQL database on **Neon** or **Supabase**.
 2. Deploy the repo to **Render** as a Web Service using `render.yaml`.
-3. Configure `DATABASE_URL`, `GEMINI_API_KEY`, and `ALLOWED_ORIGINS` (comma-separated frontend origins). This project also permits its Vercel preview deployment host pattern.
+3. Configure `DATABASE_URL`, `GEMINI_API_KEY`, and `ALLOWED_ORIGINS` (comma-separated frontend origins). This project permits its stable Vercel alias and preview deployment host pattern.
 4. Start command: `uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`.
 
 ### Frontend (Vercel)

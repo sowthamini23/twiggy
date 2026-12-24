@@ -74,6 +74,7 @@ export const fetchRestaurantMenu = (id, params) => api.get(`/api/restaurants/${i
 
 // Cart
 export const fetchCart = () => api.get('/api/cart').then((r) => r.data)
+export const estimateCartNutritionApi = () => api.post('/api/cart/nutrition-estimate').then((r) => r.data)
 export const addToCartApi = (dish_id, quantity = 1, replace_existing_restaurant = false) =>
   api.post('/api/cart/items', { dish_id, quantity, replace_existing_restaurant }).then((r) => r.data)
 export const updateCartItemApi = (dish_id, quantity) =>

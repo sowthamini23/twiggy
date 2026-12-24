@@ -16,6 +16,7 @@ import {
   addToCartApi,
   clearCartApi,
   deleteConversationApi,
+  estimateCartNutritionApi,
   extractErrorMessage,
   fetchCart,
   fetchConversationDetail,
@@ -41,6 +42,11 @@ function MainShell() {
 
   const [cart, setCart] = useState(null)
   const [cartBusy, setCartBusy] = useState(false)
+  const [cartNutritionEstimate, setCartNutritionEstimate] = useState(null)
+  const [nutritionSignature, setNutritionSignature] = useState('')
+  const [nutritionLoading, setNutritionLoading] = useState(false)
+  const [nutritionError, setNutritionError] = useState('')
+  const [nutritionRetryKey, setNutritionRetryKey] = useState(0)
   const [conversations, setConversations] = useState([])
   const [activeConversationId, setActiveConversationId] = useState(null)
   const [messages, setMessages] = useState([])
@@ -55,6 +61,10 @@ function MainShell() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mobileCartOpen, setMobileCartOpen] = useState(false)
+  const cartSignature = (cart?.items || [])
+    .map((item) => `${item.dish_id}:${item.quantity}`)
+    .sort()
+    .join('|')
 
   const notifyOrderStatus = useCallback((order) => {
     if (!order?.id || !order?.status) return
@@ -170,6 +180,34 @@ function MainShell() {
       refreshConversations()
     }
   }, [user?.id])
+
+  useEffect(() => {
+    setNutritionSignature(cartSignature)
+    setCartNutritionEstimate(null)
+    setNutritionError('')
+    if (!user || !cartSignature) {
+      setNutritionLoading(false)
+      return undefined
+    }
+
+    let active = true
+    setNutritionLoading(true)
+    const timeoutId = window.setTimeout(async () => {
+      try {
+        const estimate = await estimateCartNutritionApi()
+        if (active) setCartNutritionEstimate(estimate)
+      } catch (error) {
+        if (active) setNutritionError(extractErrorMessage(error, 'Could not estimate cart nutrition.'))
+      } finally {
+        if (active) setNutritionLoading(false)
+      }
+    }, 500)
+
+    return () => {
+      active = false
+      window.clearTimeout(timeoutId)
+    }
+  }, [cartSignature, nutritionRetryKey, user?.id])
 
   const handleSelectConversation = async (id) => {
     setActiveConversationId(id)
@@ -361,6 +399,10 @@ function MainShell() {
 
       <CartPanel
         cart={cart}
+        nutritionEstimate={nutritionSignature === cartSignature ? cartNutritionEstimate : null}
+        nutritionLoading={nutritionSignature === cartSignature && nutritionLoading}
+        nutritionError={nutritionSignature === cartSignature ? nutritionError : ''}
+        onRetryNutrition={() => setNutritionRetryKey((value) => value + 1)}
         onUpdateQty={handleUpdateQty}
         onRemoveItem={handleRemoveItem}
         onClearCart={handleClearCart}
