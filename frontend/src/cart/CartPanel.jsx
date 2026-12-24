@@ -34,7 +34,7 @@ export default function CartPanel({
   const nutritionScore = nutritionEstimate?.overall_score
   const hasNutritionScore = typeof nutritionScore === 'number'
   const scoreColors = !hasNutritionScore
-    ? { badge: 'bg-gray-200 text-gray-950', bar: 'bg-gray-500', label: 'Estimate pending' }
+    ? { badge: 'bg-gray-200 text-gray-900', bar: 'bg-gray-500', label: 'Estimate pending' }
     : nutritionScore >= 70
       ? { badge: 'bg-emerald-200 text-emerald-950', bar: 'bg-emerald-800', label: 'Higher estimated balance' }
       : nutritionScore >= 40
@@ -134,30 +134,30 @@ export default function CartPanel({
                     style={{ width: `${nutritionScore}%` }}
                   />
                 </div>
-                <p className="mt-1 text-[11px] font-semibold text-gray-950">{scoreColors.label}</p>
+                <p className="mt-1 text-[11px] font-semibold text-gray-900">{scoreColors.label}</p>
               </>
             )}
             {nutritionLoading ? (
               <p className="mt-1.5 text-[11px] font-medium text-gray-900">Genie is estimating this cart…</p>
             ) : nutritionError ? (
               <div className="mt-1.5 flex items-start justify-between gap-2">
-                <p role="alert" className="text-[11px] font-medium leading-relaxed text-rose-950">{nutritionError}</p>
+                <p role="alert" className="text-[11px] font-medium leading-relaxed text-rose-800">{nutritionError}</p>
                 <button
                   type="button"
                   onClick={onRetryNutrition}
-                  className="shrink-0 rounded-md border border-rose-800 bg-white px-2 py-1 text-[10px] font-bold text-rose-950 hover:bg-rose-100"
+                  className="shrink-0 rounded-md border border-rose-800 bg-white px-2 py-1 text-[10px] font-bold text-rose-800 hover:bg-rose-100"
                 >
                   Retry
                 </button>
               </div>
             ) : nutritionEstimate ? (
               <>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-gray-950">
+                <p className="mt-1.5 text-[11px] leading-relaxed text-gray-900">
                   {nutritionEstimate.covered_quantity} of {nutritionEstimate.total_quantity} cart units estimated.
                   {nutritionEstimate.summary ? ` ${nutritionEstimate.summary}` : ''}
                 </p>
                 {!hasNutritionScore && (
-                  <p className="mt-1 text-[11px] font-semibold text-amber-950">
+                  <p className="mt-1 text-[11px] font-semibold text-amber-800">
                     Genie could not estimate enough nutrition data for a score.
                   </p>
                 )}
@@ -177,8 +177,8 @@ export default function CartPanel({
               return (
                 <div key={item.dish_id} className="rounded-xl border border-gray-100 bg-gray-50/60 p-3 space-y-2">
                   {estimate && (
-                    <div className="rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-[11px] leading-relaxed text-gray-950">
-                      <p className="font-bold text-gray-950">Gemini estimate per 100 g</p>
+                    <div className="rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-[11px] leading-relaxed text-gray-900">
+                      <p className="font-bold text-gray-900">Gemini estimate per 100 g</p>
                       <p>
                         {formatEstimatedNutrient(estimate.calories_kcal_per_100g, 'kcal', 0)} · protein {formatEstimatedNutrient(estimate.protein_g_per_100g, 'g')} · fiber {formatEstimatedNutrient(estimate.fiber_g_per_100g, 'g')}
                       </p>
