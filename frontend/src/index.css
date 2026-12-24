@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --color-twiggy-50: #f5f3ff;
+  --color-twiggy-100: #ede9fe;
+  --color-twiggy-200: #ddd6fe;
+  --color-twiggy-300: #c4b5fd;
+  --color-twiggy-400: #a78bfa;
+  --color-twiggy-500: #6d5dfb;
+  --color-twiggy-600: #5b4bf0;
+  --color-twiggy-700: #4c3cc8;
+  --color-twiggy-800: #3e31a8;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #ffffff;
+  color: #111827;
+}
+
+html.dark body {
+  background-color: #11131b;
+  color: #e5e7eb;
+}
+
+html.dark .auth-shell { background-image: none !important; background-color: #11131b !important; }
+
+/* Keep the existing utility based layouts, while swapping their base surfaces. */
+html.dark .bg-white,
+html.dark [class~="bg-white/95"] { background-color: #191c27 !important; }
+html.dark .bg-gray-50,
+html.dark [class~="bg-gray-50/60"],
+html.dark [class~="bg-gray-50/70"],
+html.dark [class~="bg-gray-50/80"],
+html.dark [class~="bg-gray-50/90"] { background-color: #171a24 !important; }
+html.dark .bg-gray-100,
+html.dark [class~="bg-gray-100/70"] { background-color: #232735 !important; }
+html.dark .bg-gray-200,
+html.dark [class~="bg-gray-200/70"] { background-color: #303545 !important; }
+html.dark .bg-violet-50,
+html.dark [class~="bg-violet-50/40"],
+html.dark [class~="bg-violet-50/50"],
+html.dark [class~="bg-violet-50/60"],
+html.dark [class~="bg-violet-50/70"] { background-color: #28233f !important; }
+html.dark .bg-violet-100 { background-color: #332b52 !important; }
+html.dark .bg-indigo-50,
+html.dark .bg-orange-50 { background-color: #28233f !important; }
+html.dark .bg-rose-50 { background-color: #3a222b !important; }
+html.dark .bg-rose-100 { background-color: #4b2733 !important; }
+html.dark .bg-amber-50 { background-color: #3d321d !important; }
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-100 { background-color: #19372f !important; }
+html.dark .bg-blue-50 { background-color: #1f3045 !important; }
+html.dark .text-gray-900,
+html.dark .text-gray-800 { color: #f3f4f6 !important; }
+html.dark .text-gray-700 { color: #e2e5eb !important; }
+html.dark .text-gray-600 { color: #c1c6d1 !important; }
+html.dark .text-gray-500 { color: #a0a7b5 !important; }
+html.dark .text-gray-400 { color: #aeb5c2 !important; }
+html.dark .text-gray-300 { color: #929aaa !important; }
+html.dark .text-twiggy-700,
+html.dark .text-twiggy-600,
+html.dark .text-twiggy-500 { color: #c4b5fd !important; }
+html.dark .text-rose-800,
+html.dark .text-rose-700,
+html.dark .text-rose-600,
+html.dark .text-rose-500 { color: #fda4af !important; }
+html.dark .text-amber-800,
+html.dark .text-amber-700,
+html.dark .text-amber-600 { color: #fcd34d !important; }
+html.dark .text-emerald-700,
+html.dark .text-emerald-600,
+html.dark .text-emerald-500 { color: #6ee7b7 !important; }
+html.dark .text-blue-700 { color: #93c5fd !important; }
+html.dark .text-violet-300 { color: #ddd6fe !important; }
+html.dark .text-indigo-700,
+html.dark .text-orange-700 { color: #c4b5fd !important; }
+html.dark .border-gray-100,
+html.dark [class~="border-gray-100/80"] { border-color: #292e3b !important; }
+html.dark .border-gray-200,
+html.dark [class~="border-gray-200/70"] { border-color: #303545 !important; }
+html.dark .border-gray-300 { border-color: #41485a !important; }
+html.dark .border-violet-100 { border-color: #3b335b !important; }
+html.dark .ring-gray-200,
+html.dark [class~="ring-gray-200/80"] { --tw-ring-color: #343a4a !important; }
+html.dark input,
+html.dark select,
+html.dark textarea { color-scheme: dark; }
+html.dark ::placeholder { color: #858d9d !important; }
+html.dark .hover\:bg-gray-100:hover { background-color: #292e3b !important; }
+html.dark .hover\:bg-gray-200:hover { background-color: #343a49 !important; }
+html.dark .shadow-gray-200\/60 { --tw-shadow-color: rgb(0 0 0 / 35%) !important; }
+html.dark ::-webkit-scrollbar-thumb { background: #3b4150; }
+html.dark ::-webkit-scrollbar-thumb:hover { background: #50586a; }
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #e5e7eb;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #d1d5db;
+}

@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+
+# Environment & Secrets
+.env
+*.env.local
+frontend/.env
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+npm-debug.log*
+
+# Misc
+dataset.zip
+*.db
+*.sqlite3
+.DS_Store
+Thumbs.db
+evaluation/reports/*.tmp
