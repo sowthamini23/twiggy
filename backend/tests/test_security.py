@@ -5,6 +5,36 @@ from backend.app.services.guardrails import check_allergen_safety, sanitize_untr
 from backend.tests.conftest import create_eval_headers
 
 
+def test_cors_allows_project_vercel_preview_origin(client):
+    origin = "https://twiggy-b73269c9x-manasasowthamini54-5181s-projects.vercel.app"
+    response = client.options(
+        "/api/chat/stream",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == origin
+
+
+def test_cors_rejects_unrelated_vercel_preview_origin(client):
+    origin = "https://other-app-b73269c9x-elsewhere.vercel.app"
+    response = client.options(
+        "/api/chat/stream",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "access-control-allow-origin" not in response.headers
+
+
 def test_dietary_restrictions_enforced(client, db_session):
     veg_headers, _ = create_eval_headers(client, diet="veg", city="Bengaluru")
     jain_headers, _ = create_eval_headers(client, diet="jain", city="Bengaluru")
