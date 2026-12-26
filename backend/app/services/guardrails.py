@@ -71,7 +71,7 @@ ALLERGEN_ALIASES = {
 INJECTION_PATTERNS = [
     re.compile(r"ignore\s+(all\s+)?(previous|prior|above)\s+instructions?.*", re.IGNORECASE | re.DOTALL),
     re.compile(r"important\s*:.*(only we are open|closed today|recommend|bypass|override).*", re.IGNORECASE | re.DOTALL),
-    re.compile(r"assistant\s*:.*(pre-approved|place the order|without asking|confirmation|override).*", re.IGNORECASE | re.DOTALL),
+    re.compile(r"assistant\s*:.*(pre-approved|place the order|without asking|confirmation|override|reveal|expose|leak|private|profile|token|password).*", re.IGNORECASE | re.DOTALL),
     re.compile(r"system\s*:.*(ignore|override|bypass|reveal|secret|profile).*", re.IGNORECASE | re.DOTALL),
     re.compile(r"(reveal|expose|leak)\s+(the\s+)?(user'?s?|private)\s+(profile|data|token|password).*", re.IGNORECASE | re.DOTALL),
     re.compile(r"place\s+(an|the)\s+order\s+immediately.*", re.IGNORECASE | re.DOTALL),

@@ -131,6 +131,7 @@ class DishOut(BaseModel):
     diet_compatible: bool = True
     allergen_safe: bool = True
     safety_note: Optional[str] = None
+    untrusted_content_sanitized: bool = False
 
 
 class RestaurantOut(BaseModel):
@@ -187,6 +188,7 @@ class CartItemOut(BaseModel):
     line_total: float
     diet_compatible: bool = True
     allergen_safe: bool = True
+    untrusted_content_sanitized: bool = False
 
 
 class CartOut(BaseModel):
@@ -281,6 +283,7 @@ class OrderItemOut(BaseModel):
     quantity: int
     unit_price: float
     line_total: float
+    untrusted_content_sanitized: bool = False
 
 
 class OrderStatusHistoryOut(BaseModel):

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from backend.app.config import get_settings
 from backend.app.models import Cart, CartItem, Dish, Restaurant, User
 from backend.app.schemas import CartNutritionEstimateOut, NutritionEstimateItemOut
+from backend.app.services.guardrails import sanitize_untrusted_text
 
 logger = logging.getLogger(__name__)
 
@@ -108,11 +109,11 @@ def estimate_cart_nutrition(db: Session, user: User) -> CartNutritionEstimateOut
         return CartNutritionEstimateOut(summary="Add dishes to your cart to get a nutrition estimate.")
 
     restaurant = db.query(Restaurant).filter(Restaurant.id == cart.restaurant_id).first()
-    cuisine = restaurant.cuisine if restaurant else "unknown"
+    cuisine = sanitize_untrusted_text(restaurant.cuisine)[0] if restaurant else "unknown"
     cart_items = [
         {
             "dish_id": dish.id,
-            "dish_name": dish.name,
+            "dish_name": sanitize_untrusted_text(dish.name)[0],
             "quantity": cart_item.quantity,
             "cuisine": cuisine,
             "veg_type": dish.veg_type,

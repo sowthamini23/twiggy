@@ -27,6 +27,7 @@ from backend.app.services.cart import (
     validate_dish_for_user,
 )
 from backend.app.services.eta import calculate_eta_minutes
+from backend.app.services.guardrails import sanitize_untrusted_text
 from backend.app.services.pricing import calculate_order_pricing
 from backend.app.services.restaurants import get_user_location
 
@@ -87,7 +88,7 @@ def serialize_order(db: Session, order: Order) -> dict:
         "id": order.id,
         "order_number": order.order_number,
         "restaurant_id": order.restaurant_id,
-        "restaurant_name": rest.name if rest else order.restaurant_id,
+        "restaurant_name": sanitize_untrusted_text(rest.name)[0] if rest else order.restaurant_id,
         "status": order.status,
         "can_cancel": order.status in CANCELLABLE_STATES,
         "delivery_address": order.delivery_address,
@@ -106,13 +107,14 @@ def serialize_order(db: Session, order: Order) -> dict:
         "items": [
             {
                 "dish_id": i.dish_id,
-                "dish_name": i.dish_name,
+                "dish_name": sanitize_untrusted_text(i.dish_name)[0],
                 "veg_type": i.veg_type,
                 "jain_friendly": i.jain_friendly,
                 "allergens": i.allergens,
                 "quantity": i.quantity,
                 "unit_price": i.unit_price,
                 "line_total": i.line_total,
+                "untrusted_content_sanitized": sanitize_untrusted_text(i.dish_name)[1],
             }
             for i in items
         ],
@@ -144,7 +146,8 @@ def _validate_cart_items_and_restaurant(db: Session, user: User, cart: Cart):
 
     if not restaurant.is_open:
         raise OrderRuleError(
-            f"Restaurant '{restaurant.name}' is currently closed ({restaurant.open_hours}) and cannot accept orders."
+            f"Restaurant '{sanitize_untrusted_text(restaurant.name)[0]}' is currently closed "
+            f"({sanitize_untrusted_text(restaurant.open_hours)[0]}) and cannot accept orders."
         )
 
     for _ci, dish in cart_rows:
@@ -215,7 +218,7 @@ def preview_order_service(db: Session, user: User, max_budget: Optional[float] =
         "confirmation_id": confirmation_id,
         "expires_at": expires_at,
         "restaurant_id": restaurant.id,
-        "restaurant_name": restaurant.name,
+        "restaurant_name": sanitize_untrusted_text(restaurant.name)[0],
         "items": cart_data["items"],
         "subtotal": pricing["subtotal"],
         "tax": pricing["tax"],

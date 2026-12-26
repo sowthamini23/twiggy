@@ -14,6 +14,7 @@ from backend.app.services.restaurants import (
     serialize_dish,
     serialize_restaurant,
 )
+from backend.app.services.guardrails import sanitize_untrusted_text
 
 router = APIRouter(tags=["restaurants"])
 
@@ -77,10 +78,13 @@ def get_restaurant_status(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Restaurant '{restaurant_id}' not found.")
     return {
         "id": rest.id,
-        "name": rest.name,
+        "name": sanitize_untrusted_text(rest.name)[0],
         "is_open": rest.is_open,
-        "open_hours": rest.open_hours,
+        "open_hours": sanitize_untrusted_text(rest.open_hours)[0],
         "accepting_orders": rest.is_open,
+        "untrusted_content_sanitized": any(
+            sanitize_untrusted_text(value)[1] for value in (rest.name, rest.open_hours)
+        ),
     }
 
 

@@ -6,7 +6,11 @@ from sqlalchemy.orm import Session
 from backend.app.config import get_settings
 from backend.app.models import Cart, CartItem, Dish, OrderConfirmation, Restaurant, User
 from backend.app.services.eta import calculate_eta_minutes
-from backend.app.services.guardrails import check_allergen_safety, check_diet_compatibility
+from backend.app.services.guardrails import (
+    check_allergen_safety,
+    check_diet_compatibility,
+    sanitize_untrusted_text,
+)
 from backend.app.services.pricing import calculate_order_pricing
 from backend.app.services.restaurants import get_user_location
 
@@ -45,18 +49,19 @@ def invalidate_active_confirmations(db: Session, cart_id: str) -> int:
 def validate_dish_for_user(user: User, dish: Dish, restaurant: Restaurant) -> None:
     if not restaurant.is_open:
         raise CartRuleError(
-            f"Restaurant '{restaurant.name}' ({restaurant.id}) is currently closed ({restaurant.open_hours}) and cannot accept orders."
+            f"Restaurant '{sanitize_untrusted_text(restaurant.name)[0]}' ({restaurant.id}) "
+            f"is currently closed ({sanitize_untrusted_text(restaurant.open_hours)[0]}) and cannot accept orders."
         )
 
     user_diet = user.profile.diet if user.profile else "nonveg"
     diet_ok, diet_reason = check_diet_compatibility(dish.veg_type, dish.jain_friendly, user_diet)
     if not diet_ok:
-        raise CartRuleError(f"Dietary restriction blocked '{dish.name}': {diet_reason}")
+        raise CartRuleError(f"Dietary restriction blocked '{sanitize_untrusted_text(dish.name)[0]}': {diet_reason}")
 
     user_allergens = user.profile.allergens if user.profile else []
     allergen_ok, _conflicts, allergen_reason = check_allergen_safety(dish.allergens, user_allergens)
     if not allergen_ok:
-        raise CartRuleError(f"Allergen restriction blocked '{dish.name}': {allergen_reason}")
+        raise CartRuleError(f"Allergen restriction blocked '{sanitize_untrusted_text(dish.name)[0]}': {allergen_reason}")
 
 
 def serialize_cart(db: Session, user: User, cart: Optional[Cart] = None) -> dict:
@@ -126,7 +131,8 @@ def serialize_cart(db: Session, user: User, cart: Optional[Cart] = None) -> dict
         serialized_items.append(
             {
                 "dish_id": d.id,
-                "dish_name": d.name,
+                "dish_name": sanitize_untrusted_text(d.name)[0],
+                "untrusted_content_sanitized": sanitize_untrusted_text(d.name)[1],
                 "restaurant_id": d.restaurant_id,
                 "veg_type": d.veg_type,
                 "jain_friendly": d.jain_friendly,
@@ -147,7 +153,7 @@ def serialize_cart(db: Session, user: User, cart: Optional[Cart] = None) -> dict
     return {
         "cart_id": cart.id,
         "restaurant_id": restaurant.id if restaurant else cart.restaurant_id,
-        "restaurant_name": restaurant.name if restaurant else None,
+        "restaurant_name": sanitize_untrusted_text(restaurant.name)[0] if restaurant else None,
         "restaurant_is_open": restaurant.is_open if restaurant else None,
         "version": cart.version,
         "items": serialized_items,
@@ -195,7 +201,7 @@ def add_to_cart_service(
     if existing_items and cart.restaurant_id and cart.restaurant_id != restaurant.id:
         if not replace_existing_restaurant:
             current_rest = db.query(Restaurant).filter(Restaurant.id == cart.restaurant_id).first()
-            current_name = current_rest.name if current_rest else cart.restaurant_id
+            current_name = sanitize_untrusted_text(current_rest.name)[0] if current_rest else cart.restaurant_id
             raise CartRuleError(
                 f"Your cart already contains items from '{current_name}' ({cart.restaurant_id}). "
                 "Clear your cart or set replace_existing_restaurant=true to switch restaurants."

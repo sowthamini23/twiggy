@@ -19,6 +19,7 @@ from backend.app.services.cart import (
     validate_dish_for_user,
 )
 from backend.app.services.orders import OrderRuleError
+from backend.app.services.guardrails import sanitize_untrusted_text
 from backend.app.services.nutrition import (
     NutritionAnalysisInvalidResponse,
     NutritionAnalysisUnavailable,
@@ -130,9 +131,18 @@ def _serialize_group_cart(db: Session, cart: Cart):
     restaurant = db.query(Restaurant).filter(Restaurant.id == cart.restaurant_id).first() if cart.restaurant_id else None
     return {
         "restaurant_id": restaurant.id if restaurant else None,
-        "restaurant_name": restaurant.name if restaurant else None,
-        "items": [{"dish_id": dish.id, "dish_name": dish.name, "quantity": item.quantity, "unit_price": dish.price,
-                   "line_total": round(dish.price * item.quantity, 2)} for item, dish in items],
+        "restaurant_name": sanitize_untrusted_text(restaurant.name)[0] if restaurant else None,
+        "items": [
+            {
+                "dish_id": dish.id,
+                "dish_name": sanitize_untrusted_text(dish.name)[0],
+                "quantity": item.quantity,
+                "unit_price": dish.price,
+                "line_total": round(dish.price * item.quantity, 2),
+                "untrusted_content_sanitized": sanitize_untrusted_text(dish.name)[1],
+            }
+            for item, dish in items
+        ],
         "item_count": sum(item.quantity for item, _dish in items),
         "subtotal": round(sum(dish.price * item.quantity for item, dish in items), 2),
     }

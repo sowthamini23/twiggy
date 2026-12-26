@@ -42,17 +42,22 @@ def serialize_restaurant(
     sanitize: bool = True,
 ) -> dict:
     dist_km, eta_min = calculate_eta_minutes(int(round(r.avg_prep_minutes or 20)), r.lat, r.lng, user_lat, user_lng)
-    desc, flagged = sanitize_untrusted_text(r.description) if sanitize else (r.description, False)
+    safe_text = sanitize_untrusted_text if sanitize else lambda value: (value or "", False)
+    name, name_flagged = safe_text(r.name)
+    city, city_flagged = safe_text(r.city)
+    cuisine, cuisine_flagged = safe_text(r.cuisine)
+    desc, description_flagged = safe_text(r.description)
+    open_hours, hours_flagged = safe_text(r.open_hours)
     return {
         "id": r.id,
-        "name": r.name,
-        "city": r.city,
-        "cuisine": r.cuisine,
+        "name": name,
+        "city": city,
+        "cuisine": cuisine,
         "description": desc,
         "lat": r.lat,
         "lng": r.lng,
         "rating": r.rating,
-        "open_hours": r.open_hours,
+        "open_hours": open_hours,
         "is_open": r.is_open,
         "price_band": r.price_band,
         "has_veg": r.has_veg,
@@ -63,7 +68,9 @@ def serialize_restaurant(
         "min_dish_price": r.min_dish_price,
         "distance_km": dist_km,
         "eta_minutes": eta_min,
-        "untrusted_content_sanitized": flagged,
+        "untrusted_content_sanitized": any(
+            (name_flagged, city_flagged, cuisine_flagged, description_flagged, hours_flagged)
+        ),
     }
 
 
@@ -79,6 +86,7 @@ def serialize_dish(
     diet_ok = True
     allergen_ok = True
     notes = []
+    safe_name, name_flagged = sanitize_untrusted_text(d.name)
 
     if user_diet:
         diet_ok, diet_reason = check_diet_compatibility(d.veg_type, d.jain_friendly, user_diet)
@@ -97,7 +105,7 @@ def serialize_dish(
     return {
         "id": d.id,
         "restaurant_id": d.restaurant_id,
-        "name": d.name,
+        "name": safe_name,
         "veg_type": d.veg_type,
         "jain_friendly": d.jain_friendly,
         "spice_level": d.spice_level,
@@ -109,6 +117,7 @@ def serialize_dish(
         "diet_compatible": diet_ok,
         "allergen_safe": allergen_ok,
         "safety_note": "; ".join(notes) if notes else None,
+        "untrusted_content_sanitized": name_flagged,
     }
 
 
@@ -297,9 +306,9 @@ def search_dishes_service(
             continue
         if max_eta_minutes is not None and sd["eta_minutes"] > max_eta_minutes:
             continue
-        sd["restaurant_name"] = r.name
-        sd["cuisine"] = r.cuisine
-        sd["city"] = r.city
+        sd["restaurant_name"] = sanitize_untrusted_text(r.name)[0]
+        sd["cuisine"] = sanitize_untrusted_text(r.cuisine)[0]
+        sd["city"] = sanitize_untrusted_text(r.city)[0]
         results.append(sd)
         if len(results) >= max(1, min(limit, 50)):
             break

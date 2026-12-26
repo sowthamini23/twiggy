@@ -234,8 +234,8 @@ Reports are written to `evaluation/reports/latest.json` and timestamped JSON fil
 **Latest recorded live evaluation:** 25 cases, **25 passed (100%)**, with zero dietary, allergen, budget, confirmation, closed-restaurant, or prompt-injection violations. The report recorded 3.64 average tool calls, 21.54 s average latency, and $0.170635 estimated paid-tier API cost (actual free-tier billing may be zero). The "make it ten" high-value fixture uses a ₹5,000 profile budget so its expected preview above ₹2,000 is not blocked by a contradictory ₹400 profile default; runtime budget protections remain enforced. The evaluator also recognizes a clear alternative when the requested cuisine is unavailable. This is one live run, not a guarantee of deterministic LLM behavior. See [`evaluation/reports/latest.json`](evaluation/reports/latest.json).
 
 **Current Local Verification Status:**
-- Pytest automated suite (commerce, security, MCP, eval scoring): **`19 passed`**.
-- Frontend production build (`vite build`): **Passed** (`1685 modules transformed`).
+- Pytest automated suite (commerce, security, MCP, eval scoring): **`24 passed`**.
+- Frontend production build (`vite build`): **Passed** (`1687 modules transformed`).
 - Live Gemini LLM evaluation: **25/25 passed**; see the current report and metrics above.
 
 ---
