@@ -1,8 +1,43 @@
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
+from backend.app.config import Settings
 from backend.app.models import Dish, OrderConfirmation, Restaurant
 from backend.app.services.guardrails import check_allergen_safety, sanitize_untrusted_text
 from backend.tests.conftest import create_eval_headers
+
+
+def test_development_jwt_secret_is_ephemeral(monkeypatch):
+    monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
+    monkeypatch.delenv("APP_ENV", raising=False)
+
+    first = Settings(_env_file=None, app_env="development")
+    second = Settings(_env_file=None, app_env="development")
+
+    assert len(first.jwt_secret_key) >= 32
+    assert first.jwt_secret_key != second.jwt_secret_key
+
+
+def test_production_requires_an_explicit_non_placeholder_jwt_secret(monkeypatch):
+    monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
+    monkeypatch.delenv("APP_ENV", raising=False)
+
+    with pytest.raises(ValueError, match="Production requires"):
+        Settings(_env_file=None, app_env="production")
+    with pytest.raises(ValueError, match="Production requires"):
+        Settings(
+            _env_file=None,
+            app_env="production",
+            jwt_secret_key="change-this-to-a-long-random-secret-key",
+        )
+
+    settings = Settings(
+        _env_file=None,
+        app_env="production",
+        jwt_secret_key="a" * 48,
+    )
+    assert len(settings.jwt_secret_key) == 48
 
 
 def test_cors_allows_project_vercel_preview_origin(client):

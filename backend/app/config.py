@@ -1,8 +1,9 @@
-import os
+import secrets
 from functools import lru_cache
 from pathlib import Path
 from typing import List
 
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,7 +23,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://postgres@localhost:5432/twiggy_genie"
 
-    jwt_secret_key: str = "twiggy-dev-secret-change-in-production-9f4c2a7e1b8d3f6a"
+    jwt_secret_key: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 1440
 
@@ -65,6 +66,17 @@ class Settings(BaseSettings):
         if url.startswith("postgresql://") and "+psycopg" not in url:
             return url.replace("postgresql://", "postgresql+psycopg://", 1)
         return url
+
+    @model_validator(mode="after")
+    def validate_production_jwt_secret(self) -> "Settings":
+        if self.app_env.strip().lower() in {"prod", "production"}:
+            secret = self.jwt_secret_key.strip()
+            placeholder = secret.lower().startswith(("change-", "your-", "example", "placeholder"))
+            if "jwt_secret_key" not in self.model_fields_set or len(secret) < 32 or placeholder:
+                raise ValueError(
+                    "Production requires an explicitly configured JWT_SECRET_KEY of at least 32 characters."
+                )
+        return self
 
 
 @lru_cache

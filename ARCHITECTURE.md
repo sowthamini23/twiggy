@@ -176,3 +176,13 @@ stateDiagram-v2
 - All transitions are validated against `VALID_TRANSITIONS` in `backend/app/services/orders.py`.
 - Cancellation is permitted **only** in `PLACED` or `ACCEPTED` states; attempts in `PREPARING`, `OUT_FOR_DELIVERY`, or `DELIVERED` return HTTP `400`.
 - `backend/app/services/simulator.py` advances active orders automatically every `ORDER_STEP_SECONDS` (default 15 s), records every step in `order_status_history`, and broadcasts updates to subscribers of `GET /api/orders/{order_id}/stream` (SSE).
+
+---
+
+## 10. Architecture Trade-offs
+
+- **Shared FastAPI process for REST and MCP:** mounting MCP beside the REST API lets both interfaces reuse the same domain services and deployment configuration. The trade-off is shared process capacity and release cadence; MCP cannot be scaled independently without extracting it into a separate service.
+- **Backend-enforced guardrails with an LLM interface:** Gemini handles natural-language understanding and tool selection, while backend services make the safety and commerce decisions. This limits model authority but does not remove model latency, provider availability, or response variability.
+- **Deterministic ETA and pricing:** local calculations are reproducible and do not depend on a maps or delivery-provider API. They are estimates and do not account for live traffic, weather, or real courier supply.
+- **JSON for flexible user/catalog attributes:** JSON fields simplify storing allergens and evolving preference lists. The trade-off is weaker relational constraints and less convenient querying than normalized association tables.
+- **SQLite tests and PostgreSQL deployment:** SQLite keeps the test suite self-contained; production uses PostgreSQL for concurrent service use. Database-specific locking behavior still requires PostgreSQL deployment validation.

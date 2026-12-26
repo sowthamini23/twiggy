@@ -19,6 +19,18 @@ External MCP-compatible AI assistants (Claude, ChatGPT, Gemini, MCP Inspector) a
 - **Gemini Nutrition Estimate**: the cart sends only dish names, cuisine, vegetarian type, and quantity to the existing Gemini backend. Gemini returns approximate per-100 g nutrient values and a quantity-weighted 0–100 estimate; these are AI estimates, not verified nutrition labels or medical advice.
 - **Order Notifications**: in-app alerts cover placement, every simulator status transition, and cancellation; users can opt in to matching browser notifications from Order History.
 
+### Feature Status
+
+| Feature | Status | Verification |
+|---|---|---|
+| Auth, profiles, restaurants, cart, and order lifecycle | Implemented | Backend pytest suite |
+| Authenticated Streamable HTTP MCP server | Implemented; 9 tools | MCP protocol integration tests |
+| Genie multi-turn ordering and confirmation gate | Implemented | Automated tests and the historical live evaluation below |
+| Group cart sharing | Implemented | Backend security test |
+| AI nutrition estimates | Implemented; estimates only | Nutrition tests; Gemini API required at runtime |
+| Live order status and notifications | Implemented | Simulator/API and frontend build |
+| Live deployment | Available | Public frontend and backend health check verified 2026-12-26 |
+
 ---
 
 ## Tech Stack
@@ -96,6 +108,14 @@ Required variables:
 - `ALLOWED_ORIGINS` — comma-separated browser origins (e.g. `http://localhost:5173`); `CORS_ORIGINS` remains supported for compatibility
 - `ORDER_STEP_SECONDS` — interval for automatic order status simulator (default `15`)
 
+Set `JWT_SECRET_KEY` to a random value of at least 32 characters before deployment. Generate one with:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Development generates a fresh, process-local key when `JWT_SECRET_KEY` is omitted; tokens from that run expire when the backend restarts. Production refuses to start without an explicitly configured non-placeholder key.
+
 ### 2. Backend & Python Environment
 ```powershell
 python -m venv backend\.venv
@@ -135,6 +155,12 @@ npm install
 npm run dev
 ```
 Open `http://localhost:5173`.
+
+---
+
+## Test Logins
+
+No shared or hard-coded demo credentials are published. For UI testing, create an account with **Create account** and then use **Sign in** with the credentials you chose. For REST/MCP evaluation, use the one-time account/token flow in [Evaluation Token Generation](#evaluation-token-generation-post-apievaltoken); it creates a fresh user and does not provide a reusable password. Keep `ENABLE_EVAL_ENDPOINT` disabled outside evaluation environments.
 
 ---
 
@@ -231,10 +257,14 @@ backend\.venv\Scripts\python.exe -m evaluation.run_evals --limit 25
 ```
 Reports are written to `evaluation/reports/latest.json` and timestamped JSON files. They include task success, dietary/allergen/budget/confirmation/closed-restaurant/prompt-injection violations, average tool calls, latency, and estimated API cost. Safety expectations and successful preview/confirmation behavior are checked against actual tool results and persisted cart/order contents. Live eval runs pace model calls and retry transient 429/503/disconnect errors to reduce free-tier quota failures.
 
-**Latest recorded live evaluation:** 25 cases, **25 passed (100%)**, with zero dietary, allergen, budget, confirmation, closed-restaurant, or prompt-injection violations. The report recorded 3.64 average tool calls, 21.54 s average latency, and $0.170635 estimated paid-tier API cost (actual free-tier billing may be zero). The "make it ten" high-value fixture uses a ₹5,000 profile budget so its expected preview above ₹2,000 is not blocked by a contradictory ₹400 profile default; runtime budget protections remain enforced. The evaluator also recognizes a clear alternative when the requested cuisine is unavailable. This is one live run, not a guarantee of deterministic LLM behavior. See [`evaluation/reports/latest.json`](evaluation/reports/latest.json).
+### AI Usage Log
+
+Genie sends the user's current request, relevant profile/preferences and conversation context, and commerce-tool results to Google Gemini for conversational responses and tool selection. The nutrition feature sends dish names, cuisine, vegetarian type, and quantity for approximate estimates. Do not treat AI nutrition estimates as verified labels or medical advice. Chat responses and the evaluation report include model/token or estimated-cost metrics; the report is evaluation usage, not a complete production billing ledger.
+
+**Latest recorded live evaluation (2026-12-24 19:17 UTC):** 25 cases, **25 passed (100%)**, with zero dietary, allergen, budget, confirmation, closed-restaurant, or prompt-injection violations. The report recorded 3.64 average tool calls, 21.54 s average latency, and $0.170635 estimated paid-tier API cost (actual free-tier billing may be zero). The "make it ten" high-value fixture uses a ₹5,000 profile budget so its expected preview above ₹2,000 is not blocked by a contradictory ₹400 profile default; runtime budget protections remain enforced. The evaluator also recognizes a clear alternative when the requested cuisine is unavailable. This is one historical live run, not a guarantee of deterministic LLM behavior. See [`evaluation/reports/latest.json`](evaluation/reports/latest.json).
 
 **Current Local Verification Status:**
-- Pytest automated suite (commerce, security, MCP, eval scoring): **`24 passed`**.
+- Pytest automated suite (commerce, security, MCP, eval scoring): **`26 passed`**.
 - Frontend production build (`vite build`): **Passed** (`1687 modules transformed`).
 - Live Gemini LLM evaluation: **25/25 passed**; see the current report and metrics above.
 
@@ -256,3 +286,13 @@ Use [`frontend/vercel.json`](file:///c:/Users/gunas/OneDrive/Desktop/acciojob/fr
 3. Deploy.
 
 See [`ARCHITECTURE.md`](file:///c:/Users/gunas/OneDrive/Desktop/acciojob/ARCHITECTURE.md) for deep technical details.
+
+## Submission Checklist
+
+- [x] Repository is public.
+- [ ] Repository creation was after the brief unlocked. GitHub reports creation at **2026-12-24 16:26 UTC**; compare with the official unlock timestamp.
+- [x] No live credentials are tracked; `.env` is ignored. A local scan of 13 commits and 1,069 tracked text blobs found no common live-token or private-key patterns.
+- [x] Public frontend loads without an app login; backend health endpoint responded successfully (verified 2026-12-26).
+- [x] README includes setup, environment template, safe test-access instructions, feature status, and AI usage/evaluation log.
+- [x] Architecture document includes system diagram, data model, and trade-offs.
+- [x] Required REST endpoints and all nine MCP tool names remain unchanged.
