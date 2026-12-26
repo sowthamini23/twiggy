@@ -1,4 +1,4 @@
-import { Clock, Plus, ShieldCheck, Sparkles, Star, Store, User } from 'lucide-react'
+import { Clock, Plus, ShieldCheck, Star, Store, User } from 'lucide-react'
 import { DietBadge, SpiceIndicator, StatusBadge } from '../components/DietBadge'
 import ToolTrace from './ToolTrace'
 
@@ -105,10 +105,25 @@ export default function ChatMessage({ message, onQuickAddDish, onOpenPreview }) 
     }
   }
 
+  const failedAction = events.some((event) => event.ok === false) || message.error
+  const placedSuccessfully = events.some((event) => event.tool === 'place_order' && event.ok)
+  const genieMood = message.streaming ? 'thinking' : failedAction ? 'oops' : placedSuccessfully ? 'celebrating' : 'happy'
+  const genieReaction = {
+    thinking: '💭',
+    oops: '🥺',
+    celebrating: '🎉',
+    happy: '✨',
+  }[genieMood]
+
   return (
     <div className="flex items-start gap-2.5">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-700 to-twiggy-400 text-white shadow-xs">
-        <Sparkles className="h-4 w-4" />
+      <div
+        className={`genie-avatar genie-avatar--${genieMood}`}
+        role="img"
+        aria-label={`Genie ${genieMood}`}
+      >
+        <span className="genie-character" aria-hidden="true">🧞</span>
+        <span className="genie-reaction" aria-hidden="true">{genieReaction}</span>
       </div>
       <div className="min-w-0 flex-1 max-w-[88%]">
         <ToolTrace events={events} activeTool={message.activeTool} />

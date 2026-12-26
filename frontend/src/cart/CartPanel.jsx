@@ -50,7 +50,7 @@ export default function CartPanel({
           <ShoppingBag className="h-5 w-5 text-twiggy-500" />
           <h2 className="text-sm font-bold text-gray-900">Your Cart</h2>
           {hasItems && (
-            <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-twiggy-600">
+            <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-twiggy-700">
               {cart.item_count}
             </span>
           )}
@@ -75,19 +75,30 @@ export default function CartPanel({
 
       {/* Body */}
       {!hasItems ? (
-        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-twiggy-500">
-            <ShoppingBag className="h-7 w-7" />
+        <div className="flex flex-1 flex-col items-center justify-center px-5 text-center">
+          <div className="rise-in group relative mb-4 h-36 w-full max-w-xs overflow-hidden rounded-2xl shadow-lg shadow-violet-950/15">
+            <img
+              src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=700&q=80"
+              alt=""
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-violet-950/85 via-fuchsia-950/10 to-transparent" />
+            <span className="absolute bottom-3 left-3 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm">
+              Good things are cooking
+            </span>
           </div>
-          <p className="text-sm font-semibold text-gray-800">Your cart is empty</p>
+          <div className="playful-hover mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-100 text-twiggy-600">
+            <ShoppingBag className="h-5 w-5" />
+          </div>
+          <p className="text-sm font-extrabold text-gray-900">Your cart is taking a little nap</p>
           <p className="mt-1 text-xs text-gray-500">
-            Ask Genie for recommendations or browse restaurants to add dishes.
+            Wake it up with a tasty pick from Restaurants or ask Genie for ideas.
           </p>
         </div>
       ) : (
         <>
           {/* Restaurant info */}
-          <div className="bg-violet-50/60 px-4 py-3 border-b border-violet-100">
+          <div className="border-b border-violet-100 bg-violet-50 px-4 py-3">
             <div className="flex items-center justify-between gap-2">
               <p className="truncate text-xs font-bold text-gray-900">{cart.restaurant_name}</p>
               <span

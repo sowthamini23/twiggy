@@ -2,6 +2,12 @@ import { ArrowLeft, Clock, Plus, Search, ShieldCheck, Star, Store } from 'lucide
 import { useEffect, useState } from 'react'
 import { DietBadge, SpiceIndicator } from '../components/DietBadge'
 import { extractErrorMessage, fetchRestaurantMenu, fetchRestaurants } from '../services/api'
+import {
+  getDishImage,
+  getDishIllustration,
+  getDishPhoto,
+  getRestaurantExteriorPhoto,
+} from '../services/foodPhotography'
 
 const CITIES = ['All', 'Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Pune', 'Chennai']
 const CUISINES = ['All', 'South Indian', 'North Indian', 'Chinese', 'Biryani', 'Street Food', 'Healthy', 'Seafood', 'Desserts']
@@ -68,17 +74,35 @@ export default function RestaurantsPage({ user, onAddToCart }) {
             <ArrowLeft className="h-4 w-4" /> Back to restaurants
           </button>
 
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-2xs">
+          <div className="overflow-hidden rounded-2xl border border-violet-100 bg-white p-5 shadow-lg shadow-violet-950/5">
+            <div className="-mx-5 -mt-5 mb-5 relative h-44 overflow-hidden sm:h-52">
+              <img
+                src={getRestaurantExteriorPhoto(selected.id)}
+                alt={`Restaurant exterior for ${selected.name}`}
+                onError={(event) => {
+                  event.currentTarget.onerror = null
+                  event.currentTarget.src = getRestaurantExteriorPhoto(`${selected.id}-fallback`)
+                }}
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-violet-950/85 via-fuchsia-950/15 to-transparent" />
+              <div className="absolute bottom-4 left-5 right-5">
+                <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                  <Store className="h-3 w-3" />
+                  {selected.cuisine}
+                </span>
+                <h1 className="text-2xl font-extrabold text-white drop-shadow-sm">{selected.name}</h1>
+              </div>
+            </div>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-xl font-extrabold text-gray-900">{selected.name}</h1>
                   <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-mono text-gray-600">
                     {selected.id}
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-gray-500">
-                  {selected.cuisine} · {selected.city} · Hours {selected.open_hours}
+                  {selected.city} · Hours {selected.open_hours}
                 </p>
                 <p className="mt-1.5 text-xs text-gray-400">{selected.description}</p>
               </div>
@@ -119,39 +143,63 @@ export default function RestaurantsPage({ user, onAddToCart }) {
           {menuLoading ? (
             <p className="text-sm text-gray-500">Loading safe menu…</p>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {(selected.dishes || []).map((dish) => (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {(selected.dishes || []).map((dish, index) => (
                 <div
                   key={dish.id}
-                  className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-4 hover:border-twiggy-200 transition"
+                  style={{ animationDelay: `${Math.min(index * 55, 330)}ms` }}
+                  className="restaurant-card group flex flex-col overflow-hidden rounded-2xl border border-violet-100 bg-white p-0 shadow-sm transition hover:-translate-y-0.5 hover:border-twiggy-200 hover:shadow-lg"
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <DietBadge vegType={dish.veg_type} jainFriendly={dish.jain_friendly} />
-                      <SpiceIndicator level={dish.spice_level} />
-                    </div>
-                    <h3 className="text-sm font-bold text-gray-900">{dish.name}</h3>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-gray-500">
-                      <span className="font-mono text-gray-400">{dish.id}</span>
-                      <span>· {dish.prep_minutes} min prep</span>
-                      {dish.eta_minutes && <span>· ~{dish.eta_minutes} min ETA</span>}
-                      <span>· ★ {dish.rating}</span>
-                    </div>
-                    {dish.allergens?.length > 0 && (
-                      <p className="mt-1.5 text-[10px] text-gray-400">
-                        Allergens: {dish.allergens.join(', ')}
-                      </p>
+                  <div className="relative h-36 overflow-hidden bg-violet-100">
+                    <img
+                      src={getDishImage(dish.name)}
+                      alt={dish.name}
+                      loading="eager"
+                      onError={(event) => {
+                        event.currentTarget.onerror = null
+                        event.currentTarget.src = getDishIllustration(dish.name)
+                      }}
+                      className="h-full w-full object-cover transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-violet-950/45 to-transparent" />
+                    <span className="absolute bottom-3 left-3 rounded-full border border-white/30 bg-black/25 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm">
+                      {dish.name}
+                    </span>
+                    {!getDishPhoto(dish.name) && (
+                      <span className="absolute right-3 top-3 rounded-full border border-white/30 bg-black/25 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
+                        Illustration
+                      </span>
                     )}
                   </div>
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="text-sm font-extrabold text-gray-900">₹{dish.price}</span>
-                    <button
-                      disabled={!selected.is_open}
-                      onClick={() => handleAdd(dish.id)}
-                      className="inline-flex items-center gap-1 rounded-xl bg-twiggy-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-twiggy-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Add to cart
-                    </button>
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div>
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <DietBadge vegType={dish.veg_type} jainFriendly={dish.jain_friendly} />
+                        <SpiceIndicator level={dish.spice_level} />
+                      </div>
+                      <h3 className="text-sm font-bold text-gray-900">{dish.name}</h3>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-gray-500">
+                        <span className="font-mono text-gray-400">{dish.id}</span>
+                        <span>· {dish.prep_minutes} min prep</span>
+                        {dish.eta_minutes && <span>· ~{dish.eta_minutes} min ETA</span>}
+                        <span>· ★ {dish.rating}</span>
+                      </div>
+                      {dish.allergens?.length > 0 && (
+                        <p className="mt-1.5 text-[10px] text-gray-400">
+                          Allergens: {dish.allergens.join(', ')}
+                        </p>
+                      )}
+                    </div>
+                    <div className="mt-3 flex items-center justify-between border-t border-violet-50 pt-3">
+                      <span className="text-sm font-extrabold text-gray-900">₹{dish.price}</span>
+                      <button
+                        disabled={!selected.is_open}
+                        onClick={() => handleAdd(dish.id)}
+                        className="inline-flex items-center gap-1 rounded-xl bg-twiggy-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-twiggy-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add to cart
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -223,42 +271,52 @@ export default function RestaurantsPage({ user, onAddToCart }) {
         ) : restaurants.length === 0 ? (
           <p className="py-10 text-center text-sm text-gray-400">No restaurants matched your filters.</p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {restaurants.map((r) => (
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {restaurants.map((r, index) => (
               <button
                 key={r.id}
                 onClick={() => openMenu(r)}
-                className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-4 text-left shadow-2xs transition hover:border-twiggy-300 hover:shadow-md cursor-pointer"
+                style={{ animationDelay: `${Math.min(index * 45, 360)}ms` }}
+                className="restaurant-card group overflow-hidden rounded-2xl border border-violet-100 bg-white p-0 text-left shadow-sm transition hover:-translate-y-1 hover:border-twiggy-300 hover:shadow-xl hover:shadow-violet-950/15 cursor-pointer"
               >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-twiggy-500">
-                        <Store className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="truncate text-sm font-bold text-gray-900">{r.name}</h3>
-                        <p className="text-[11px] text-gray-400 font-mono">{r.id}</p>
-                      </div>
-                    </div>
-                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700">
+                <div className="relative h-40 overflow-hidden bg-violet-100">
+                  <img
+                    src={getRestaurantExteriorPhoto(r.id)}
+                    alt={`Restaurant exterior for ${r.name}`}
+                    loading="eager"
+                    onError={(event) => {
+                      event.currentTarget.onerror = null
+                      event.currentTarget.src = getRestaurantExteriorPhoto(`${r.id}-fallback`)
+                    }}
+                    className="h-full w-full object-cover transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-gray-950/75 via-transparent to-gray-950/15" />
+                  <span className="absolute bottom-3 left-3 rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm">
+                    {r.cuisine} · Restaurant exterior
+                  </span>
+                  <span className="absolute right-3 top-3 inline-flex shrink-0 items-center gap-0.5 rounded-full bg-white/95 px-2 py-1 text-[11px] font-extrabold text-amber-700 shadow-sm">
                       <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                       {r.rating}
+                  </span>
+                </div>
+                <div className="p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-sm font-extrabold text-gray-900">{r.name}</h3>
+                      <p className="mt-0.5 text-[11px] text-gray-500">{r.city} · {r.id}</p>
+                    </div>
+                    <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${r.is_open ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                      {r.is_open ? 'Open' : 'Closed'}
                     </span>
                   </div>
-                  <p className="mt-2 text-xs text-gray-600">
-                    {r.cuisine} · {r.city}
-                  </p>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-2.5 text-[11px]">
-                  <span className="inline-flex items-center gap-1 text-gray-600">
-                    <Clock className="h-3 w-3 text-gray-400" />
-                    {r.eta_minutes} min · From ₹{r.min_dish_price}
-                  </span>
-                  <span className={r.is_open ? 'font-bold text-emerald-600' : 'font-bold text-rose-500'}>
-                    {r.is_open ? 'Open' : 'Closed'}
-                  </span>
+                  {r.description && <p className="mt-2 line-clamp-2 min-h-8 text-[11px] leading-relaxed text-gray-500">{r.description}</p>}
+                  <div className="mt-3 flex items-center justify-between border-t border-violet-50 pt-2.5 text-[11px]">
+                    <span className="inline-flex items-center gap-1 text-gray-600">
+                      <Clock className="h-3 w-3 text-twiggy-500" />
+                      {r.eta_minutes} min · From ₹{r.min_dish_price}
+                    </span>
+                    <span className="font-semibold text-twiggy-700">View menu <span aria-hidden="true">→</span></span>
+                  </div>
                 </div>
               </button>
             ))}

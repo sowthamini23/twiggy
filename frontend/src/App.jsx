@@ -1,8 +1,9 @@
-import { Menu, ShoppingBag, Sparkles } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Menu, ShoppingBag, Sparkles, UtensilsCrossed } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Route, Routes, useNavigate } from 'react-router-dom'
 import CartPanel from './cart/CartPanel'
 import GenieChat from './chat/GenieChat'
+import NotificationCenter from './components/NotificationCenter'
 import OrderPreviewModal from './components/OrderPreviewModal'
 import OrderStatusToast from './components/OrderStatusToast'
 import Sidebar from './components/Sidebar'
@@ -33,9 +34,9 @@ import { getOrderStatusMessage, showBrowserOrderNotification } from './services/
 function MainShell() {
   const { user, setUser, loading, logout } = useAuth()
   const navigate = useNavigate()
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('twiggy-theme') === 'dark')
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('twiggy-theme') !== 'light')
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
     localStorage.setItem('twiggy-theme', darkMode ? 'dark' : 'light')
   }, [darkMode])
@@ -76,7 +77,10 @@ function MainShell() {
       order_number: order.order_number,
       status: order.status,
     }
-    setOrderNotices((previous) => [...previous.slice(-2), noticeOrder])
+    setOrderNotices((previous) => [
+      ...previous,
+      { ...noticeOrder, created_at: new Date().toISOString(), read: false, toastVisible: true },
+    ])
     showBrowserOrderNotification(noticeOrder)
   }, [])
 
@@ -120,9 +124,23 @@ function MainShell() {
     watchOrderStatus(order)
   }, [notifyOrderStatus, watchOrderStatus])
 
-  const dismissOrderNotice = useCallback((notificationId) => {
+  const dismissOrderToast = useCallback((notificationId) => {
+    setOrderNotices((previous) => previous.map((order) => (
+      `${order.id}:${order.status}` === notificationId
+        ? { ...order, toastVisible: false }
+        : order
+    )))
+  }, [])
+
+  const dismissNotification = useCallback((notificationId) => {
     setOrderNotices((previous) => previous.filter((order) => `${order.id}:${order.status}` !== notificationId))
   }, [])
+
+  const markNotificationsRead = useCallback(() => {
+    setOrderNotices((previous) => previous.map((order) => ({ ...order, read: true })))
+  }, [])
+
+  const clearNotifications = useCallback(() => setOrderNotices([]), [])
 
   const openOrders = useCallback(() => navigate('/orders'), [navigate])
 
@@ -332,17 +350,22 @@ function MainShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile header */}
-        <header className="flex items-center justify-between border-b border-gray-200 px-4 py-3 lg:hidden">
+        <header className="flex items-center justify-between border-b border-violet-100 bg-white/95 px-4 py-3 shadow-sm shadow-violet-950/5 backdrop-blur-sm lg:hidden">
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className="rounded-lg p-1.5 text-gray-600 hover:bg-gray-100"
+            className="rounded-lg p-1.5 text-gray-600 transition hover:bg-violet-50"
           >
             <Menu className="h-5 w-5" />
           </button>
-          <span className="text-sm font-extrabold text-gray-900">Twiggy · Genie</span>
+          <span className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-violet-700 via-fuchsia-600 to-rose-500 text-white">
+              <UtensilsCrossed className="h-4 w-4" />
+            </span>
+            Twiggy <span className="text-twiggy-600">+ Genie</span>
+          </span>
           <button
             onClick={() => setMobileCartOpen(true)}
-            className="relative rounded-lg p-1.5 text-gray-600 hover:bg-gray-100 xl:hidden"
+            className="relative rounded-lg p-1.5 text-gray-600 transition hover:bg-violet-50 xl:hidden"
           >
             <ShoppingBag className="h-5 w-5" />
             {cart?.item_count > 0 && (
@@ -420,15 +443,23 @@ function MainShell() {
         error={previewError}
       />
 
-      <div className="pointer-events-none fixed right-4 top-4 z-[80] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2">
-        {orderNotices.map((order) => {
+      <NotificationCenter
+        notifications={orderNotices}
+        onMarkRead={markNotificationsRead}
+        onDismiss={dismissNotification}
+        onClearAll={clearNotifications}
+        onOpenOrders={openOrders}
+      />
+
+      <div className="pointer-events-none fixed right-4 top-16 z-[80] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2">
+        {orderNotices.filter((order) => order.toastVisible).map((order) => {
           const notificationId = `${order.id}:${order.status}`
           return (
             <OrderStatusToast
               key={notificationId}
               order={order}
               message={getOrderStatusMessage(order.status)}
-              onDismiss={dismissOrderNotice}
+              onDismiss={dismissOrderToast}
               onOpenOrders={openOrders}
             />
           )

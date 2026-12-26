@@ -33,8 +33,8 @@ export default function Sidebar({
   const navItemClass = ({ isActive }) =>
     `flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
       isActive
-        ? 'bg-violet-50 text-twiggy-600'
-        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+        ? 'bg-violet-50 text-twiggy-700 shadow-sm ring-1 ring-violet-100'
+        : 'text-gray-600 hover:bg-violet-50 hover:text-gray-900'
     }`
 
   const handleNewChat = () => {
@@ -48,17 +48,17 @@ export default function Sidebar({
       {/* Brand */}
       <div className="flex items-center justify-between px-4 py-4 border-b border-gray-200/70">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-700 to-twiggy-400 text-white shadow-sm">
+          <div className="glow-breathe flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-700 via-fuchsia-600 to-rose-500 text-white shadow-sm">
             <UtensilsCrossed className="h-5 w-5" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
               <span className="text-base font-extrabold tracking-tight text-gray-900">Twiggy</span>
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-twiggy-600">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-twiggy-700">
                 <Sparkles className="h-2.5 w-2.5" /> Genie
               </span>
             </div>
-            <p className="text-[11px] text-gray-500 leading-tight">AI Food Ordering</p>
+            <p className="text-[11px] text-gray-500 leading-tight">Your flavor sidekick</p>
           </div>
         </div>
         {mobileOpen && (
@@ -72,7 +72,7 @@ export default function Sidebar({
       <div className="p-3">
         <button
           onClick={handleNewChat}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-twiggy-500 px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-twiggy-600 active:scale-[0.99] cursor-pointer"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-twiggy-500 to-rose-700 px-3 py-2.5 text-sm font-semibold text-white shadow-md shadow-violet-950/15 transition hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] cursor-pointer"
         >
           <MessageSquarePlus className="h-4 w-4" />
           New conversation
@@ -106,7 +106,11 @@ export default function Sidebar({
           Recent chats
         </div>
         {conversations.length === 0 ? (
-          <p className="px-2 py-3 text-xs text-gray-400">No conversations yet. Ask Genie for a meal!</p>
+          <div className="mx-1 rounded-2xl border border-dashed border-pink-200 bg-violet-50/70 p-3">
+            <span className="mb-1 block text-lg" aria-hidden="true">🍜</span>
+            <p className="text-[11px] font-semibold text-gray-700">Your food story starts here</p>
+            <p className="mt-0.5 text-[10px] leading-relaxed text-gray-500">Ask Genie for a safe, tasty idea.</p>
+          </div>
         ) : (
           <div className="space-y-1">
             {conversations.map((conv) => {

@@ -265,8 +265,8 @@ Genie sends the user's current request, relevant profile/preferences and convers
 
 **Current Local Verification Status:**
 - Pytest automated suite (commerce, security, MCP, eval scoring): **`26 passed`**.
-- Frontend production build (`vite build`): **Passed** (`1687 modules transformed`).
-- Live Gemini LLM evaluation: **25/25 passed**; see the current report and metrics above.
+- Frontend production build (`vite build`): **Passed** (`1689 modules transformed`).
+- Live Gemini LLM evaluation: **not rerun during this verification**; the latest recorded result is the historical 25/25 run above. The evaluator writes to `DATABASE_URL`, so use an isolated evaluation database before running it.
 
 ---
 
@@ -274,6 +274,7 @@ Genie sends the user's current request, relevant profile/preferences and convers
 
 ### Backend + MCP Server (Render)
 Use the included [`render.yaml`](file:///c:/Users/gunas/OneDrive/Desktop/acciojob/render.yaml):
+Render's Python runtime is pinned to Python 3.13.18 in [`render.yaml`](file:///c:/Users/gunas/OneDrive/Desktop/acciojob/render.yaml) and [`.python-version`](file:///c:/Users/gunas/OneDrive/Desktop/acciojob/.python-version) to match the pinned backend dependencies.
 1. Create a PostgreSQL database on **Neon** or **Supabase**.
 2. Deploy the repo to **Render** as a Web Service using `render.yaml`.
 3. Configure `DATABASE_URL`, `GEMINI_API_KEY`, and `ALLOWED_ORIGINS` (comma-separated frontend origins). This project permits its stable Vercel alias and preview deployment host pattern.

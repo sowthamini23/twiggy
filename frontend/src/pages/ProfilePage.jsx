@@ -1,4 +1,4 @@
-import { CheckCircle2, MapPin, Plus, ShieldCheck, Trash2 } from 'lucide-react'
+import { CheckCircle2, MapPin, Plus, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { createAddress, deleteAddress, extractErrorMessage, updatePreferences, updateProfile } from '../services/api'
 
@@ -72,14 +72,27 @@ export default function ProfilePage({ user, onUserUpdated }) {
   return (
     <div className="h-full overflow-y-auto px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-2xl space-y-6">
-        <div>
-          <h1 className="text-2xl font-extrabold text-gray-900">Profile & Safety Settings</h1>
-          <p className="text-sm text-gray-500">
-            Genie and the MCP server strictly enforce your diet, allergen exclusions, and budget in backend code.
-          </p>
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-950 via-fuchsia-950 to-rose-950 p-6 text-white shadow-xl shadow-violet-950/15 sm:p-8">
+          <div className="market-drift absolute -right-8 -top-12 h-48 w-48 rounded-full border border-white/15 bg-pink-200/10" />
+          <div className="relative z-10 max-w-lg">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-pink-100">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Your flavor blueprint
+            </span>
+            <h1 className="mt-3 text-2xl font-extrabold sm:text-3xl">Food, your way.</h1>
+            <p className="mt-2 max-w-md text-xs leading-relaxed text-pink-50 sm:text-sm">
+              Genie remembers what matters, so every recommendation feels personal—and your safety rules stay in charge.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2 text-[10px] font-bold">
+              <span className="rounded-full bg-white/15 px-2.5 py-1.5">{user?.profile?.diet?.toUpperCase()} eater</span>
+              <span className="rounded-full bg-white/15 px-2.5 py-1.5">{user?.profile?.city}</span>
+              <span className="rounded-full bg-white/15 px-2.5 py-1.5">{user?.profile?.allergens?.length || 0} allergen rules</span>
+            </div>
+          </div>
+          <span className="float-gently absolute bottom-5 right-6 hidden text-6xl drop-shadow-lg sm:block" aria-hidden="true">🫐</span>
         </div>
 
-        <form onSubmit={handleSave} className="space-y-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-2xs">
+        <form onSubmit={handleSave} className="space-y-4 rounded-3xl border border-violet-100 bg-white p-6 shadow-lg shadow-violet-950/5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="mb-1 block text-xs font-semibold text-gray-700">Name</label>
@@ -187,15 +200,18 @@ export default function ProfilePage({ user, onUserUpdated }) {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-twiggy-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-twiggy-600 disabled:bg-gray-300 cursor-pointer"
+            className="rounded-xl bg-twiggy-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-twiggy-600 disabled:bg-gray-300 cursor-pointer"
           >
             {saving ? 'Saving…' : 'Save changes'}
           </button>
         </form>
 
         {/* Saved addresses */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-2xs space-y-4">
-          <h2 className="text-sm font-bold text-gray-900">Saved Delivery Addresses</h2>
+        <div className="space-y-4 rounded-3xl border border-violet-100 bg-white p-6 shadow-lg shadow-violet-950/5">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-gray-900">
+            <MapPin className="h-4 w-4 text-twiggy-500" />
+            Saved Delivery Addresses
+          </h2>
           <div className="space-y-2">
             {(user?.addresses || []).map((a) => (
               <div key={a.id} className="flex items-center justify-between rounded-xl bg-gray-50 px-3.5 py-2.5 text-xs">
@@ -255,8 +271,11 @@ export default function ProfilePage({ user, onUserUpdated }) {
 
         {/* Remembered preferences */}
         {user?.preferences && (
-          <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-2xs space-y-2">
-            <h2 className="text-sm font-bold text-gray-900">Remembered Preferences</h2>
+          <div className="space-y-2 rounded-3xl border border-violet-100 bg-white p-6 shadow-lg shadow-violet-950/5">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-gray-900">
+              <Sparkles className="h-4 w-4 text-twiggy-500" />
+              Remembered Preferences
+            </h2>
             <p className="text-xs text-gray-500">
               Learned from past orders. These hints never override your diet or allergen restrictions.
             </p>

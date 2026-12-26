@@ -10,6 +10,27 @@ const SUGGESTED_PROMPTS = [
   'Show my cart',
 ]
 
+const CRAVING_CARDS = [
+  {
+    title: 'Crispy & cozy',
+    mood: 'DOSA MOOD',
+    photo: 'photo-1630384060421-cb20d0e0649d',
+    prompt: 'Find safe, available dosa options in my city.',
+  },
+  {
+    title: 'Biryani bliss',
+    mood: 'BIG COMFORT',
+    photo: 'photo-1589301760014-d929f3979dbc',
+    prompt: 'Show me safe, available biryani options that fit my saved budget.',
+  },
+  {
+    title: 'Sweet little treat',
+    mood: 'DESSERT TIME',
+    photo: 'photo-1563805042-7684c019e1cb',
+    prompt: 'Find a highly rated dessert that fits my saved dietary and allergen preferences.',
+  },
+]
+
 function formatGenieError(message) {
   const text = String(message || '')
   if (/RESOURCE_EXHAUSTED|quota exceeded|rate.?limit|\b429\b/i.test(text)) {
@@ -293,9 +314,27 @@ export default function GenieChat({
       <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
         <div className="mx-auto max-w-3xl space-y-5">
           {messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-700 to-twiggy-400 text-white shadow-lg shadow-violet-500/20">
-                <Sparkles className="h-8 w-8" />
+            <div className="rise-in flex flex-col items-center justify-center py-8 text-center">
+              <div className="group relative mb-6 h-48 w-full max-w-2xl overflow-hidden rounded-3xl text-left shadow-xl shadow-violet-950/20 sm:h-56">
+                <img
+                  src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1400&q=85"
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-violet-950/90 via-fuchsia-950/65 to-transparent" />
+                <div className="relative flex h-full items-end justify-between gap-3 p-5 text-white sm:p-7">
+                  <div>
+                    <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-pink-50 backdrop-blur-sm">
+                      <Sparkles className="h-3 w-3 text-pink-200" />
+                      Your personal food genie
+                    </span>
+                    <h2 className="max-w-sm text-2xl font-extrabold leading-tight sm:text-3xl">
+                      What sounds delicious?
+                    </h2>
+                    <p className="mt-1 text-xs text-pink-50 sm:text-sm">Tell Genie the craving. We&apos;ll mind the details.</p>
+                  </div>
+                  <span className="float-gently mb-1 hidden text-5xl drop-shadow-lg sm:block" aria-hidden="true">🍜</span>
+                </div>
               </div>
               <h1 className="text-2xl font-extrabold tracking-tight text-gray-900">
                 Hi {user?.name?.split(' ')[0] || 'there'}, I&apos;m Genie
@@ -322,13 +361,54 @@ export default function GenieChat({
                 )}
               </div>
 
+              <section className="mt-8 w-full max-w-2xl text-left" aria-label="Craving starters">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-twiggy-600">Tonight&apos;s moodboard</p>
+                    <h2 className="text-sm font-extrabold text-gray-900">Pick a craving, Genie&apos;s got you</h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => sendMessage('Surprise me with three safe, available dishes that respect my saved diet, allergens, city, and budget. Show options only; do not add anything to my cart or place an order.')}
+                    className="playful-hover inline-flex items-center gap-1.5 rounded-full border border-pink-200 bg-pink-50 px-3 py-1.5 text-[11px] font-bold text-twiggy-700 transition hover:bg-pink-100"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Surprise me
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  {CRAVING_CARDS.map((craving, index) => (
+                    <button
+                      key={craving.mood}
+                      type="button"
+                      onClick={() => sendMessage(`${craving.prompt} Show me options only; do not add anything to my cart or place an order.`)}
+                      style={{ animationDelay: `${index * 90}ms` }}
+                      className="restaurant-card group relative h-32 overflow-hidden rounded-2xl text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                    >
+                      <img
+                        src={`https://images.unsplash.com/${craving.photo}?auto=format&fit=crop&w=700&q=80`}
+                        alt=""
+                        loading="lazy"
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-violet-950/90 via-fuchsia-950/15 to-transparent" />
+                      <div className="absolute inset-x-3 bottom-3 text-white">
+                        <p className="text-[9px] font-extrabold tracking-[0.16em] text-pink-200">{craving.mood}</p>
+                        <p className="mt-0.5 text-sm font-extrabold">{craving.title}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
               {/* Suggested prompts */}
-              <div className="mt-8 grid w-full max-w-xl grid-cols-1 sm:grid-cols-2 gap-2.5 text-left">
+              <div className="mt-6 grid w-full max-w-2xl grid-cols-1 gap-2.5 text-left sm:grid-cols-2">
                 {SUGGESTED_PROMPTS.map((prompt, idx) => (
                   <button
                     key={idx}
                     onClick={() => sendMessage(prompt)}
-                    className="rounded-xl border border-gray-200 bg-white p-3.5 text-xs font-medium text-gray-700 shadow-2xs transition hover:border-twiggy-300 hover:bg-violet-50/40 hover:text-gray-900 cursor-pointer"
+                    style={{ animationDelay: `${idx * 70}ms` }}
+                    className="restaurant-card rounded-2xl border border-violet-100 bg-white p-3.5 text-xs font-medium text-gray-700 shadow-sm transition hover:-translate-y-1 hover:border-twiggy-300 hover:bg-violet-50 hover:text-gray-900 hover:shadow-md cursor-pointer"
                   >
                     &ldquo;{prompt}&rdquo;
                   </button>

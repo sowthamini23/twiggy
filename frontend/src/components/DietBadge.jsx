@@ -3,8 +3,8 @@ import { Flame } from 'lucide-react'
 export function DietBadge({ vegType, jainFriendly, compact = false }) {
   if (jainFriendly && vegType === 'veg') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">
-        <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
+      <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700 ring-1 ring-inset ring-violet-200">
+        <span className="h-1.5 w-1.5 rounded-full bg-violet-600" />
         {compact ? 'Jain' : 'Jain Friendly'}
       </span>
     )
@@ -51,9 +51,9 @@ export function SpiceIndicator({ level = 0 }) {
 export function StatusBadge({ status }) {
   const map = {
     PLACED: 'bg-blue-50 text-blue-700 ring-blue-200',
-    ACCEPTED: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
+    ACCEPTED: 'bg-violet-50 text-violet-700 ring-violet-200',
     PREPARING: 'bg-amber-50 text-amber-700 ring-amber-200',
-    OUT_FOR_DELIVERY: 'bg-orange-50 text-orange-700 ring-orange-200',
+    OUT_FOR_DELIVERY: 'bg-pink-50 text-pink-700 ring-pink-200',
     DELIVERED: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
     CANCELLED: 'bg-rose-50 text-rose-700 ring-rose-200',
   }
